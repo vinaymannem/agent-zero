@@ -42,3 +42,8 @@ next-env.d.ts
 
 # local bet tracker store
 /.data/
+
+# nfl model: downloaded nflverse data + python env
+/nfl_model/data/
+/nfl_model/.venv/
+__pycache__/

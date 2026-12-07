@@ -1,9 +1,9 @@
 import { TabLinks } from "@/app/tab-links";
 
 const tabs = (gameId: string) => [
-  { href: `/nba/${gameId}`, label: "Lineups & projection" },
+  { href: `/nba/${gameId}`, label: "Prediction & value" },
+  { href: `/nba/${gameId}/lineups`, label: "Lineups & projection" },
   { href: `/nba/${gameId}/matchups`, label: "Positional matchups" },
-  { href: `/nba/${gameId}/value`, label: "Prediction & value" },
 ];
 
 /** Tab bar for a game page. Awaits params, so render inside <Suspense>. */

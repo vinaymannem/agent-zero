@@ -166,7 +166,7 @@ function BetTable({ bets }: { bets: TrackedBet[] }) {
               </td>
               <td className="px-3 py-3 text-left">
                 <Link
-                  href={`/nba/${b.gameId}/value`}
+                  href={`/nba/${b.gameId}`}
                   className="hover:underline"
                 >
                   {b.matchup}

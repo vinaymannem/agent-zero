@@ -24,7 +24,7 @@ async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-async function espnFetch(url: string, attempts = 3): Promise<Response> {
+export async function espnFetch(url: string, attempts = 3): Promise<Response> {
   for (let i = 1; ; i++) {
     try {
       const res = await withSlot(() =>
@@ -91,8 +91,12 @@ export async function getGames(date: string): Promise<Game[]> {
 
   const res = await espnFetch(`${SCOREBOARD_URL}?dates=${date}`);
   if (!res.ok) throw new Error(`ESPN scoreboard returned ${res.status}`);
-  const data = await res.json();
+  return parseScoreboard(await res.json());
+}
 
+/** Maps an ESPN scoreboard response (any league) to games with teams, status and lines. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function parseScoreboard(data: any): Game[] {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return (data.events ?? []).map((e: any): Game => {
     const c = e.competitions?.[0] ?? {};

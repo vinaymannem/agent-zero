@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { getGames, todayET } from "@/lib/nba";
-import { GameCard } from "./game-card";
+import { getGameDetail, getGames, todayET, type Game } from "@/lib/nba";
+import { finalProjection, valueAnalysis } from "@/lib/projection";
+import { GameCard, type BetHighlights } from "./game-card";
 import { NbaTabs } from "./nba-tabs";
 
 export default function NbaPage() {
@@ -56,12 +57,54 @@ async function TodaysGames() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {games.map((g) => (
-            <GameCard key={g.id} game={g} />
+            // Cards show right away; the bet highlight streams in once the
+            // projection for that game is ready.
+            <Suspense
+              key={g.id}
+              fallback={<GameCard game={g} href={`/nba/${g.id}`} />}
+            >
+              <RatedGameCard game={g} />
+            </Suspense>
           ))}
         </div>
       )}
     </>
   );
+}
+
+async function RatedGameCard({ game }: { game: Game }) {
+  return (
+    <GameCard
+      game={game}
+      href={`/nba/${game.id}`}
+      highlights={await bestBets(game)}
+    />
+  );
+}
+
+/** Same analysis as the game's Prediction & value tab; only for games not yet started. */
+async function bestBets(game: Game): Promise<BetHighlights> {
+  if (game.state !== "pre") return {};
+  try {
+    const detail = await getGameDetail(game.id);
+    if (!detail?.lines) return {};
+    const proj = await finalProjection(detail);
+    if (!proj) return {};
+    const out: BetHighlights = {};
+    for (const m of valueAnalysis(detail, proj, detail.lines)) {
+      if (m.verdict === "none") continue;
+      const { side } = m.best;
+      if (m.market === "Spread" && (side === "home" || side === "away"))
+        out.spread = { side, verdict: m.verdict };
+      if (m.market === "Moneyline" && (side === "home" || side === "away"))
+        out.moneyline = { side, verdict: m.verdict };
+      if (m.market === "Total" && (side === "over" || side === "under"))
+        out.total = { side, verdict: m.verdict };
+    }
+    return out;
+  } catch {
+    return {}; // no highlights if the projection can't be computed
+  }
 }
 
 function GamesSkeleton() {
