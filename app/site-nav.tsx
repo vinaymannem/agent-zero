@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { leagueIcons } from "./sport-icons";
 
 const tabs = [
   { href: "/", label: "Home" },
@@ -22,17 +23,19 @@ export function NavTabs({ pathname }: { pathname?: string }) {
         const active =
           pathname !== undefined &&
           (t.href === "/" ? pathname === "/" : pathname.startsWith(t.href));
+        const Icon = leagueIcons[t.href as keyof typeof leagueIcons];
         return (
           <Link
             key={t.href}
             href={t.href}
             aria-current={active ? "page" : undefined}
-            className={`rounded-full px-4 py-1.5 transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 transition-colors ${
               active
                 ? "bg-white font-medium shadow-sm dark:bg-white/10"
                 : "text-zinc-500 hover:text-foreground"
             }`}
           >
+            {Icon && <Icon className="h-3.5 w-3.5" />}
             {t.label}
           </Link>
         );

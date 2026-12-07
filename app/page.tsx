@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import hero from "@/public/hero.jpeg";
+import { BasketballIcon, FootballIcon } from "./sport-icons";
 
 export default function Home() {
   return (
@@ -29,15 +30,15 @@ export default function Home() {
 
         <div className="mt-12 flex flex-wrap justify-center gap-3">
           {[
-            { href: "/nba", label: "NBA" },
-            { href: "/nfl", label: "NFL" },
+            { href: "/nba", label: "NBA", Icon: BasketballIcon },
+            { href: "/nfl", label: "NFL", Icon: FootballIcon },
           ].map((l) => (
             <Link
               key={l.href}
               href={l.href}
               className="group inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 py-2.5 text-sm font-medium backdrop-blur transition-colors hover:border-emerald-500/50 dark:border-white/15 dark:bg-white/5"
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <l.Icon className="h-4 w-4 text-emerald-500" />
               {l.label}
               <span className="transition-transform group-hover:translate-x-0.5">
                 →

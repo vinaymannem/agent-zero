@@ -1,18 +1,32 @@
 import { Suspense } from "react";
-import type { GameDetail } from "@/lib/nba";
 import {
-  MARGIN_SD,
-  TOTAL_SD,
+  getPeriodLines,
+  type GameDetail,
+  type GameLines,
+  type Period,
+} from "@/lib/nba";
+import {
   VALUE_THRESHOLD,
   finalProjection,
+  periodSd,
   valueAnalysis,
   type FinalProjection,
   type MarketValue,
   type Pick,
 } from "@/lib/projection";
-import { LoadError, PredictionBox, ScorePrediction, loadGame } from "./shared";
+import {
+  LoadError,
+  PredictionBox,
+  ScorePrediction,
+  loadGame,
+  loadPeriod,
+  periodLong,
+} from "./shared";
 
-export default function ValueTab({ params }: PageProps<"/nba/[gameId]">) {
+export default function ValueTab({
+  params,
+  searchParams,
+}: PageProps<"/nba/[gameId]">) {
   return (
     <Suspense
       fallback={
@@ -22,25 +36,42 @@ export default function ValueTab({ params }: PageProps<"/nba/[gameId]">) {
         </div>
       }
     >
-      <Value params={params} />
+      <Value params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Value({ params }: { params: Promise<{ gameId: string }> }) {
-  const game = await loadGame(params);
+async function Value({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ gameId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [game, period] = await Promise.all([
+    loadGame(params),
+    loadPeriod(searchParams),
+  ]);
   if (!game) return <LoadError />;
-  const proj = await finalProjection(game);
+  const [proj, lines] = await Promise.all([
+    finalProjection(game, period),
+    linesFor(game, period),
+  ]);
   if (!proj) return <LoadError />;
+  const label = periodLong(period);
+  const sd = periodSd(period);
 
   return (
     <>
       <section className="mt-6">
         <h2 className="mb-1 text-lg font-semibold tracking-tight">
-          Final score prediction
+          {label} score prediction
         </h2>
-        <p className="mb-2 text-xs text-zinc-500">{sourceText(proj)}</p>
-        <PredictionBox title="Final projection">
+        <p className="mb-2 text-xs text-zinc-500">
+          {sourceText(proj)}
+          {period !== "full" && ` ${PERIOD_NOTE}`}
+        </p>
+        <PredictionBox title={`${label} projection`}>
           <ScorePrediction
             away={{
               team: game.away,
@@ -59,16 +90,20 @@ async function Value({ params }: { params: Promise<{ gameId: string }> }) {
       <section className="mt-8">
         <div className="mb-4 flex items-baseline justify-between">
           <h2 className="text-lg font-semibold tracking-tight">Bet value</h2>
-          {game.lines && (
+          {lines && (
             <span className="text-xs text-zinc-500">
-              vs {game.lines.provider} current lines
+              vs {lines.provider} current {period === "full" ? "" : `${label} `}
+              lines
             </span>
           )}
         </div>
-        <ValueTable game={game} proj={proj} />
+        <ValueTable game={game} proj={proj} lines={lines} period={period} />
         <p className="mt-4 text-xs leading-5 text-zinc-500">
           Probabilities assume results land within a normal spread of ±
-          {MARGIN_SD} pts on the margin and ±{TOTAL_SD} on the total.
+          {sd.margin.toFixed(1)} pts on the margin and ±{sd.total.toFixed(1)} on
+          the total{period === "full" ? "" : " (full-game spread scaled by √ of game length)"}.
+          {period !== "full" &&
+            " A tied period pushes the moneyline, so its model % excludes ties."}
           &ldquo;Value&rdquo; means expected profit of at least{" "}
           {Math.round(VALUE_THRESHOLD * 100)}¢ per $1 after the book&apos;s vig.
           This is a simple stats model with no adjustment for pace, rest, or
@@ -78,6 +113,22 @@ async function Value({ params }: { params: Promise<{ gameId: string }> }) {
       </section>
     </>
   );
+}
+
+const PERIOD_NOTE =
+  "Each starter's blend is scaled by the share of their points they score in this period, and bench and court numbers use only this period's points (from this season's play-by-play).";
+
+/** Full-game lines come with the game; 1Q / 1H lines are a separate fetch. */
+async function linesFor(
+  game: GameDetail,
+  period: Period,
+): Promise<GameLines | undefined> {
+  if (period === "full") return game.lines;
+  try {
+    return (await getPeriodLines(game.id, game.home.id))[period];
+  } catch {
+    return undefined;
+  }
 }
 
 function sourceText(p: FinalProjection) {
@@ -100,18 +151,23 @@ function detail(p: FinalProjection, side: "away" | "home") {
 function ValueTable({
   game,
   proj,
+  lines,
+  period,
 }: {
   game: GameDetail;
   proj: FinalProjection;
+  lines?: GameLines;
+  period: Period;
 }) {
-  if (!game.lines) {
+  if (!lines) {
     return (
       <p className="rounded-2xl border border-black/5 bg-white p-5 text-sm text-zinc-500 dark:border-white/10 dark:bg-zinc-950">
-        No sportsbook lines posted for this game yet.
+        No sportsbook {period === "full" ? "" : `${periodLong(period)} `}lines
+        posted for this game yet.
       </p>
     );
   }
-  const rows = valueAnalysis(game, proj, game.lines);
+  const rows = valueAnalysis(game, proj, lines, period);
   return (
     <div className="overflow-x-auto rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-zinc-950">
       <table className="w-full min-w-[640px] text-sm">

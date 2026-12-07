@@ -12,7 +12,7 @@ export function TabLinks({
   return (
     <nav className="flex gap-6 border-b border-black/5 text-sm dark:border-white/10">
       {tabs.map((t) => {
-        const active = pathname === t.href;
+        const active = pathname === t.href.split("?")[0];
         return (
           <Link
             key={t.href}

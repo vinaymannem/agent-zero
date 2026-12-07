@@ -3,9 +3,11 @@ import Image from "next/image";
 import {
   blendPpg,
   getCourtSplits,
+  getPeriodShare,
   getPlayerScoring,
   type Court,
   type CourtSplits,
+  type Period,
   type Starter,
   type TeamDetail,
 } from "@/lib/nba";
@@ -16,22 +18,35 @@ import {
   ScorePrediction,
   StatusBadge,
   loadGame,
+  loadPeriod,
+  periodLong,
 } from "../shared";
 
 export default function MatchupsTab({
   params,
+  searchParams,
 }: PageProps<"/nba/[gameId]/matchups">) {
   return (
     <Suspense fallback={<CardsSkeleton />}>
-      <Matchups params={params} />
+      <Matchups params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
-async function Matchups({ params }: { params: Promise<{ gameId: string }> }) {
-  const game = await loadGame(params);
+async function Matchups({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ gameId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [game, period] = await Promise.all([
+    loadGame(params),
+    loadPeriod(searchParams),
+  ]);
   if (!game) return <LoadError />;
   const { away, home } = game;
+  const scope = period === "full" ? "all games" : `${period.toUpperCase()} only`;
 
   return (
     <>
@@ -41,7 +56,7 @@ async function Matchups({ params }: { params: Promise<{ gameId: string }> }) {
             Frontcourt &amp; backcourt
           </h2>
           <span className="text-xs text-zinc-500">
-            Offense vs. opposing defense · this season, all games
+            Offense vs. opposing defense · this season, {scope}
           </span>
         </div>
         <Suspense
@@ -52,7 +67,7 @@ async function Matchups({ params }: { params: Promise<{ gameId: string }> }) {
             </div>
           }
         >
-          <CourtMatchups away={away} home={home} />
+          <CourtMatchups away={away} home={home} period={period} />
         </Suspense>
       </section>
 
@@ -63,13 +78,15 @@ async function Matchups({ params }: { params: Promise<{ gameId: string }> }) {
           </h2>
           <span className="text-xs text-zinc-500">
             Projected starters by position
+            {period !== "full" &&
+              ` · scaled to each player's ${period.toUpperCase()} scoring share`}
           </span>
         </div>
         <div className="overflow-hidden rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-zinc-950">
           <div className="grid grid-cols-[1fr_3rem_1fr] items-center gap-4 border-b border-black/5 px-5 py-3 text-xs dark:border-white/10">
-            <TeamHead team={away} />
+            <TeamHead team={away} period={period} />
             <span />
-            <TeamHead team={home} alignRight />
+            <TeamHead team={home} period={period} alignRight />
           </div>
           <ul className="divide-y divide-black/5 dark:divide-white/10">
             {away.lineup.map((a, i) => {
@@ -80,13 +97,24 @@ async function Matchups({ params }: { params: Promise<{ gameId: string }> }) {
                   className="grid grid-cols-[1fr_3rem_1fr] items-center gap-4 px-5 py-4"
                 >
                   <Suspense fallback={<Side starter={a} />}>
-                    <ScoredSide starter={a} opponent={home} />
+                    <ScoredSide
+                      starter={a}
+                      team={away}
+                      opponent={home}
+                      period={period}
+                    />
                   </Suspense>
                   <span className="text-center font-mono text-xs text-zinc-500">
                     {a.position}
                   </span>
                   <Suspense fallback={<Side starter={h} alignRight />}>
-                    <ScoredSide starter={h} opponent={away} alignRight />
+                    <ScoredSide
+                      starter={h}
+                      team={home}
+                      opponent={away}
+                      period={period}
+                      alignRight
+                    />
                   </Suspense>
                 </li>
               );
@@ -101,15 +129,17 @@ async function Matchups({ params }: { params: Promise<{ gameId: string }> }) {
 async function CourtMatchups({
   away,
   home,
+  period,
 }: {
   away: TeamDetail;
   home: TeamDetail;
+  period: Period;
 }) {
   let a: CourtSplits, h: CourtSplits;
   try {
     [a, h] = await Promise.all([
-      getCourtSplits(away.id),
-      getCourtSplits(home.id),
+      getCourtSplits(away.id, period),
+      getCourtSplits(home.id, period),
     ]);
   } catch {
     return <LoadError />;
@@ -171,7 +201,9 @@ async function CourtMatchups({
           </div>
         ))}
       </div>
-      <PredictionBox title="Projected final score · frontcourt + backcourt expected">
+      <PredictionBox
+        title={`Projected ${periodLong(period).toLowerCase()} score · frontcourt + backcourt expected`}
+      >
         <ScorePrediction away={side(away, a, h)} home={side(home, h, a)} />
       </PredictionBox>
     </>
@@ -270,9 +302,11 @@ function Num({
 
 function TeamHead({
   team,
+  period,
   alignRight,
 }: {
   team: TeamDetail;
+  period: Period;
   alignRight?: boolean;
 }) {
   return (
@@ -291,26 +325,39 @@ function TeamHead({
       <span className="font-semibold">{team.abbr}</span>
       <span className="ml-auto mr-auto" />
       <span className="uppercase tracking-wide text-zinc-500">
-        Season · Blend
+        {period === "full" ? "" : `${period.toUpperCase()} `}Season · Blend
       </span>
     </div>
   );
 }
 
-async function ScoredSide(props: {
+async function ScoredSide({
+  starter,
+  team,
+  opponent,
+  period,
+  alignRight,
+}: {
   starter: Starter;
+  team: TeamDetail;
   opponent: TeamDetail;
+  period: Period;
   alignRight?: boolean;
 }) {
-  const { starter, opponent } = props;
-  const stats = starter.playerId
-    ? await getPlayerScoring(starter.playerId, opponent.abbr).catch(() => null)
-    : null;
+  const [stats, share] = starter.playerId
+    ? await Promise.all([
+        getPlayerScoring(starter.playerId, opponent.abbr),
+        getPeriodShare(team.id, starter.playerId, period),
+      ]).catch(() => [null, 1] as const)
+    : [null, 1];
+  const scale = (v: number | null | undefined) =>
+    v === null || v === undefined ? null : v * share;
   return (
     <Side
-      {...props}
-      season={stats?.seasonPpg ?? null}
-      blend={stats ? blendPpg(stats).value : null}
+      starter={starter}
+      alignRight={alignRight}
+      season={scale(stats?.seasonPpg)}
+      blend={stats ? scale(blendPpg(stats).value) : null}
     />
   );
 }

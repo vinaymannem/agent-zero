@@ -1,10 +1,13 @@
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import {
+  PERIODS,
   getGameDetail,
   isOut,
+  parsePeriod,
   type GameDetail,
   type Injury,
+  type Period,
   type TeamDetail,
 } from "@/lib/nba";
 
@@ -26,6 +29,17 @@ export async function loadGame(
   if (!game) notFound();
   return game;
 }
+
+/** The `?period=` the page was opened with (defaults to the full game). */
+export async function loadPeriod(
+  searchParams: Promise<Record<string, string | string[] | undefined>>,
+): Promise<Period> {
+  return parsePeriod((await searchParams).period);
+}
+
+/** "Final", "1st quarter", "1st half". */
+export const periodLong = (p: Period) =>
+  PERIODS.find((x) => x.id === p)!.long;
 
 export function LoadError() {
   return (
@@ -57,11 +71,15 @@ export function TeamLabel({ team }: { team: TeamDetail }) {
 
 export function StatusBadge({ injury }: { injury: Injury }) {
   const out = isOut(injury);
-  const label = out ? "Out" : (injury.designation ?? injury.status);
-  const title =
-    out && injury.designation && injury.designation !== "OUT"
-      ? `Listed Out (fantasy tag: ${injury.designation})`
-      : injury.status;
+  const stale = !out && injury.status === "Out";
+  const label = out
+    ? "Out"
+    : stale
+      ? (injury.designation ?? "GTD")
+      : (injury.designation ?? injury.status);
+  const title = stale
+    ? `ESPN still lists Out${injury.designation ? ` (fantasy tag: ${injury.designation})` : ""}${injury.returnDate ? `; expected return ${injury.returnDate.slice(0, 10)}` : ""}`
+    : injury.status;
   return (
     <span
       title={title}

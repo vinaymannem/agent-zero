@@ -2,9 +2,11 @@ import {
   blendPpg,
   getBenchPpg,
   getCourtSplits,
+  getPeriodShare,
   getPlayerScoring,
   type GameDetail,
   type GameLines,
+  type Period,
   type TeamDetail,
 } from "./nba";
 
@@ -20,22 +22,38 @@ export type LineupProjection = {
   missing: number;
 };
 
-/** Starters' blend PPG + bench PPG (home or road split). */
+/** A starter's blend PPG scaled to the period by their share of points scored in it. */
+export async function starterPeriodPpg(
+  team: TeamDetail,
+  playerId: string,
+  opponent: TeamDetail,
+  period: Period,
+): Promise<number | null> {
+  const [stats, share] = await Promise.all([
+    getPlayerScoring(playerId, opponent.abbr),
+    getPeriodShare(team.id, playerId, period),
+  ]);
+  const blend = blendPpg(stats).value;
+  return blend === null ? null : blend * share;
+}
+
+/** Starters' blend PPG + bench PPG (home or road split), for the period. */
 export async function lineupProjection(
   team: TeamDetail,
   opponent: TeamDetail,
+  period: Period = "full",
 ): Promise<LineupProjection> {
   const [blends, bench] = await Promise.all([
     Promise.all(
       team.lineup.map((s) =>
         s.playerId
-          ? getPlayerScoring(s.playerId, opponent.abbr)
-              .then((st) => blendPpg(st).value)
-              .catch(() => null)
+          ? starterPeriodPpg(team, s.playerId, opponent, period).catch(
+              () => null,
+            )
           : null,
       ),
     ),
-    getBenchPpg(team.id, team.side)
+    getBenchPpg(team.id, team.side, period)
       .then((b) => b.ppg)
       .catch(() => null),
   ]);
@@ -55,10 +73,11 @@ export type CourtProjection = { total: number; front: number; back: number };
 export async function courtProjections(
   away: TeamDetail,
   home: TeamDetail,
+  period: Period = "full",
 ): Promise<{ away: CourtProjection; home: CourtProjection }> {
   const [a, h] = await Promise.all([
-    getCourtSplits(away.id),
-    getCourtSplits(home.id),
+    getCourtSplits(away.id, period),
+    getCourtSplits(home.id, period),
   ]);
   const side = (off: typeof a, def: typeof a): CourtProjection => {
     const front = (off.scored.front + def.allowed.front) / 2;
@@ -84,13 +103,17 @@ export type FinalProjection = {
  */
 export async function finalProjection(
   game: GameDetail,
+  period: Period = "full",
 ): Promise<FinalProjection | null> {
   const { away, home } = game;
   const [lineup, court] = await Promise.all([
-    Promise.all([lineupProjection(away, home), lineupProjection(home, away)])
+    Promise.all([
+      lineupProjection(away, home, period),
+      lineupProjection(home, away, period),
+    ])
       .then(([a, h]) => ({ away: a, home: h }))
       .catch(() => undefined),
-    courtProjections(away, home).catch(() => undefined),
+    courtProjections(away, home, period).catch(() => undefined),
   ]);
   const lineupOk =
     lineup && lineup.away.missing === 0 && lineup.home.missing === 0;
@@ -123,6 +146,18 @@ export async function finalProjection(
  */
 export const MARGIN_SD = 12;
 export const TOTAL_SD = 17;
+
+/** Share of a full game each period covers. */
+const PERIOD_FRACTION: Record<Period, number> = { full: 1, "1h": 0.5, "1q": 0.25 };
+
+/**
+ * Spread of results for a period. Scoring is roughly a sum of independent
+ * possessions, so the spread shrinks with the square root of game length.
+ */
+export function periodSd(period: Period) {
+  const f = Math.sqrt(PERIOD_FRACTION[period]);
+  return { margin: MARGIN_SD * f, total: TOTAL_SD * f };
+}
 /** EV (per $1 staked) needed to call a bet "value". */
 export const VALUE_THRESHOLD = 0.03;
 
@@ -144,10 +179,10 @@ export function impliedProb(american: number): number {
   return american < 0 ? -american / (-american + 100) : 100 / (american + 100);
 }
 
-/** Expected profit per $1 staked. */
-function ev(prob: number, american: number): number {
+/** Expected profit per $1 staked. `lose` defaults to 1 − win (no push). */
+function ev(win: number, american: number, lose = 1 - win): number {
   const profit = american < 0 ? 100 / -american : american / 100;
-  return prob * profit - (1 - prob);
+  return win * profit - lose;
 }
 
 export type Pick = {
@@ -186,8 +221,10 @@ export function valueAnalysis(
   game: GameDetail,
   proj: FinalProjection,
   lines: GameLines,
+  period: Period = "full",
 ): MarketValue[] {
   const { away, home } = game;
+  const sd = periodSd(period);
   const margin = proj.home - proj.away; // + = home wins by
   const total = proj.home + proj.away;
   const marginText =
@@ -200,7 +237,7 @@ export function valueAnalysis(
     const hs = lines.homeSpread;
     const hOdds = lines.homeSpreadOdds ?? -110;
     const aOdds = lines.awaySpreadOdds ?? -110;
-    const pHome = phi((margin + hs) / MARGIN_SD); // home covers if margin + spread > 0
+    const pHome = phi((margin + hs) / sd.margin); // home covers if margin + spread > 0
     const homePick: Pick = {
       label: `${home.abbr} ${fmtLine(hs)}`,
       side: "home",
@@ -235,7 +272,7 @@ export function valueAnalysis(
     const t = lines.total;
     const oOdds = lines.overOdds ?? -110;
     const uOdds = lines.underOdds ?? -110;
-    const pOver = phi((total - t) / TOTAL_SD);
+    const pOver = phi((total - t) / sd.total);
     const over: Pick = {
       label: `Over ${t}`,
       side: "over",
@@ -266,22 +303,28 @@ export function valueAnalysis(
   }
 
   if (lines.homeMoneyline !== undefined && lines.awayMoneyline !== undefined) {
-    const pHome = phi(margin / MARGIN_SD);
+    // Full games go to overtime. A quarter or half can end tied, which pushes a
+    // 2-way moneyline: P(win by 1+) uses a ±0.5 continuity correction.
+    const tieGap = period === "full" ? 0 : 0.5;
+    const pHome = phi((margin - tieGap) / sd.margin);
+    const pAway = phi((-margin - tieGap) / sd.margin);
+    // Model % is the chance of winning given the bet doesn't push, which is
+    // what the break-even probability compares against.
     const homePick: Pick = {
       label: `${home.abbr} ML`,
       side: "home",
       odds: lines.homeMoneyline,
-      modelProb: pHome,
+      modelProb: pHome / (pHome + pAway),
       impliedProb: impliedProb(lines.homeMoneyline),
-      ev: ev(pHome, lines.homeMoneyline),
+      ev: ev(pHome, lines.homeMoneyline, pAway),
     };
     const awayPick: Pick = {
       label: `${away.abbr} ML`,
       side: "away",
       odds: lines.awayMoneyline,
-      modelProb: 1 - pHome,
+      modelProb: pAway / (pHome + pAway),
       impliedProb: impliedProb(lines.awayMoneyline),
-      ev: ev(1 - pHome, lines.awayMoneyline),
+      ev: ev(pAway, lines.awayMoneyline, pHome),
     };
     const [best, other] = rank(homePick, awayPick);
     out.push({

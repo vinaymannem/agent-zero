@@ -1,4 +1,5 @@
 import { cacheLife } from "next/cache";
+import { PERIOD_QUARTERS, type Period } from "./period";
 
 // ESPN's public (unofficial, keyless) scoreboard endpoint. Includes DraftKings lines.
 const SCOREBOARD_URL =
@@ -40,6 +41,8 @@ export async function espnFetch(url: string, attempts = 3): Promise<Response> {
 }
 
 export type GameState = "pre" | "in" | "post";
+
+export { PERIODS, parsePeriod, type Period } from "./period";
 
 export type Team = {
   abbr: string;
@@ -171,6 +174,12 @@ export type Injury = {
   designation?: string; // fantasy tag: "OUT", "GTD", ...
   detail?: string; // body part
   returnDate?: string;
+  /**
+   * Whether we treat the player as ruled out. ESPN often leaves a stale "Out"
+   * status after the player is upgraded, so an "Out" listing whose fantasy tag
+   * says GTD, or whose return date is on/before game day, counts as not out.
+   */
+  out: boolean;
 };
 
 export type Starter = {
@@ -246,7 +255,27 @@ function parseLines(pc: any): GameLines | undefined {
 }
 
 export function isOut(i?: Injury) {
-  return i?.status === "Out";
+  return i?.out ?? false;
+}
+
+/** YYYY-MM-DD of an ISO timestamp in US Eastern (the NBA's schedule date). */
+function easternDate(iso: string) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/New_York",
+  }).format(new Date(iso));
+}
+
+function resolveOut(
+  status: string,
+  designation: string | undefined,
+  returnDate: string | undefined,
+  gameDate: string | undefined,
+) {
+  if (status !== "Out") return false;
+  if (designation && designation !== "OUT") return false;
+  if (returnDate && gameDate && returnDate.slice(0, 10) <= gameDate)
+    return false;
+  return true;
 }
 
 type DepthAthlete = { id: string; displayName: string };
@@ -316,20 +345,26 @@ export async function getGameDetail(
   const comp = data.header?.competitions?.[0];
   if (!comp) return null;
 
+  const gameDate = comp.date ? easternDate(comp.date) : undefined;
   const injuriesByTeam = new Map<string, Injury[]>(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (data.injuries ?? []).map((t: any) => [
       t.team?.id,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (t.injuries ?? []).map((i: any): Injury => ({
-        playerId: i.athlete?.id,
-        name: i.athlete?.displayName,
-        position: i.athlete?.position?.abbreviation,
-        status: i.status,
-        designation: i.details?.fantasyStatus?.abbreviation,
-        detail: i.details?.type,
-        returnDate: i.details?.returnDate,
-      })),
+      (t.injuries ?? []).map((i: any): Injury => {
+        const designation = i.details?.fantasyStatus?.abbreviation;
+        const returnDate = i.details?.returnDate;
+        return {
+          playerId: i.athlete?.id,
+          name: i.athlete?.displayName,
+          position: i.athlete?.position?.abbreviation,
+          status: i.status,
+          designation,
+          detail: i.details?.type,
+          returnDate,
+          out: resolveOut(i.status, designation, returnDate, gameDate),
+        };
+      }),
     ]),
   );
 
@@ -554,7 +589,26 @@ async function getCompletedGames(teamId: string): Promise<ScheduledGame[]> {
   );
 }
 
-type BoxPlayer = { pts: number; pos?: string; starter: boolean };
+type BoxPlayer = {
+  id?: string;
+  pts: number;
+  /**
+   * Points by period from play-by-play (index 0 = Q1, 4+ = overtime).
+   * Absent when ESPN has no play-by-play for the game.
+   */
+  byPeriod?: number[];
+  pos?: string;
+  starter: boolean;
+};
+
+/** A player's points in the given period, or null if the game has no play-by-play. */
+function periodPoints(p: BoxPlayer, period: Period): number | null {
+  if (period === "full") return p.pts;
+  if (!p.byPeriod) return null;
+  return p.byPeriod
+    .slice(0, PERIOD_QUARTERS[period])
+    .reduce((a, b) => a + b, 0);
+}
 
 /** Per-team player lines from one finished game, keyed by team id. */
 async function getBoxScore(
@@ -565,6 +619,19 @@ async function getBoxScore(
   const res = await espnFetch(`${SUMMARY_URL}?event=${eventId}`);
   if (!res.ok) throw new Error(`ESPN summary returned ${res.status}`);
   const data = await res.json();
+
+  // Scorer is the first participant on a scoring play; this matches box-score PTS.
+  const scoring: Record<string, number[]> | null = data.plays?.length
+    ? {}
+    : null;
+  for (const play of data.plays ?? []) {
+    const id = play.participants?.[0]?.athlete?.id;
+    const q = Number(play.period?.number);
+    if (!play.scoringPlay || !id || !(q >= 1) || !scoring) continue;
+    const row = (scoring[id] ??= [0, 0, 0, 0]);
+    row[q - 1] = (row[q - 1] ?? 0) + (Number(play.scoreValue) || 0);
+  }
+
   const out: Record<string, BoxPlayer[]> = {};
   for (const team of data.boxscore?.players ?? []) {
     const stats = team.statistics?.[0];
@@ -572,24 +639,39 @@ async function getBoxScore(
     if (!team.team?.id || !stats || ptsIdx < 0) continue;
     out[team.team.id] = (stats.athletes ?? []).map(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (a: any): BoxPlayer => ({
-        pts: Number(a.stats?.[ptsIdx]) || 0,
-        pos: a.athlete?.position?.abbreviation,
-        starter: !!a.starter,
-      }),
+      (a: any): BoxPlayer => {
+        const id: string | undefined = a.athlete?.id;
+        return {
+          id,
+          pts: Number(a.stats?.[ptsIdx]) || 0,
+          byPeriod: scoring
+            ? ((id && scoring[id]) || [0, 0, 0, 0])
+            : undefined,
+          pos: a.athlete?.position?.abbreviation,
+          starter: !!a.starter,
+        };
+      },
     );
   }
   return out;
 }
 
-/** Points scored by a team's non-starters in one finished game. */
+/** Points scored by a team's non-starters in one finished game and period. */
 async function getBenchPoints(
   eventId: string,
   teamId: string,
+  period: Period,
 ): Promise<number | null> {
   const players = (await getBoxScore(eventId))[teamId];
   if (!players) return null;
-  return players.filter((p) => !p.starter).reduce((sum, p) => sum + p.pts, 0);
+  let sum = 0;
+  for (const p of players) {
+    if (p.starter) continue;
+    const pts = periodPoints(p, period);
+    if (pts === null) return null;
+    sum += pts;
+  }
+  return sum;
 }
 
 export type BenchStats = {
@@ -598,10 +680,11 @@ export type BenchStats = {
   ppg: number | null;
 };
 
-/** Bench points per game this season in the team's home or road games. */
+/** Bench points per game (in the period) this season in the team's home or road games. */
 export async function getBenchPpg(
   teamId: string,
   side: "home" | "away",
+  period: Period = "full",
 ): Promise<BenchStats> {
   "use cache";
   cacheLife("hours");
@@ -609,7 +692,7 @@ export async function getBenchPpg(
     (g) => g.side === side,
   );
   const points = (
-    await Promise.all(games.map((g) => getBenchPoints(g.id, teamId)))
+    await Promise.all(games.map((g) => getBenchPoints(g.id, teamId, period)))
   ).filter((p): p is number => p !== null);
   return {
     side,
@@ -657,7 +740,10 @@ export type CourtSplits = {
   allowed: Record<Court, number>;
 };
 
-export async function getCourtSplits(teamId: string): Promise<CourtSplits> {
+export async function getCourtSplits(
+  teamId: string,
+  period: Period = "full",
+): Promise<CourtSplits> {
   "use cache";
   cacheLife("hours");
   const games = await getCompletedGames(teamId);
@@ -671,14 +757,17 @@ export async function getCourtSplits(teamId: string): Promise<CourtSplits> {
     const oppId = Object.keys(box).find((id) => id !== teamId);
     const theirs = oppId ? box[oppId] : undefined;
     if (!mine || !theirs) continue;
+    // Skip games without play-by-play when we need a partial period.
+    if ([...mine, ...theirs].some((p) => periodPoints(p, period) === null))
+      continue;
     n++;
     for (const p of mine) {
       const c = courtOf(p.pos);
-      if (c) scored[c] += p.pts;
+      if (c) scored[c] += periodPoints(p, period)!;
     }
     for (const p of theirs) {
       const c = courtOf(p.pos);
-      if (c) allowed[c] += p.pts;
+      if (c) allowed[c] += periodPoints(p, period)!;
     }
   }
   const per = (x: Record<Court, number>) => ({
@@ -686,4 +775,145 @@ export async function getCourtSplits(teamId: string): Promise<CourtSplits> {
     back: n ? x.back / n : 0,
   });
   return { games: n, scored: per(scored), allowed: per(allowed) };
+}
+
+// ---------------------------------------------------------------------------
+// Period scoring shares (what fraction of a player's points come in 1Q / 1H)
+// ---------------------------------------------------------------------------
+
+type PeriodTotals = Record<Period, number>;
+
+type PeriodShares = {
+  players: Record<string, PeriodTotals>;
+  /** All starter appearances combined, the prior for players with little data. */
+  starters: PeriodTotals;
+};
+
+async function getPeriodShares(teamId: string): Promise<PeriodShares> {
+  "use cache";
+  cacheLife("hours");
+  const games = await getCompletedGames(teamId);
+  const boxes = await Promise.all(games.map((g) => getBoxScore(g.id)));
+  const players: Record<string, PeriodTotals> = {};
+  const starters: PeriodTotals = { full: 0, "1q": 0, "1h": 0 };
+  for (const box of boxes) {
+    for (const p of box[teamId] ?? []) {
+      if (!p.id || !p.byPeriod) continue;
+      const row = (players[p.id] ??= { full: 0, "1q": 0, "1h": 0 });
+      for (const period of ["full", "1q", "1h"] as const) {
+        const pts = periodPoints(p, period)!;
+        row[period] += pts;
+        if (p.starter) starters[period] += pts;
+      }
+    }
+  }
+  return { players, starters };
+}
+
+/** Points of evidence the league-wide starter share is worth when shrinking a player's own share. */
+const SHARE_PRIOR_PTS = 60;
+/** Typical starter share if the team has no play-by-play at all. */
+const DEFAULT_SHARE: Record<Period, number> = { full: 1, "1q": 0.27, "1h": 0.52 };
+
+/**
+ * Fraction of a player's points that come in the period, from this season's
+ * play-by-play for this team. Shrunk toward the team's starters as a whole so
+ * a player with few games doesn't swing wildly.
+ */
+export async function getPeriodShare(
+  teamId: string,
+  playerId: string,
+  period: Period,
+): Promise<number> {
+  if (period === "full") return 1;
+  const { players, starters } = await getPeriodShares(teamId);
+  const prior = starters.full
+    ? starters[period] / starters.full
+    : DEFAULT_SHARE[period];
+  const p = players[playerId];
+  if (!p) return prior;
+  return (p[period] + SHARE_PRIOR_PTS * prior) / (p.full + SHARE_PRIOR_PTS);
+}
+
+// ---------------------------------------------------------------------------
+// 1st quarter / 1st half lines (DraftKings, via ESPN's core odds API)
+// ---------------------------------------------------------------------------
+
+const CORE_URL =
+  "https://sports.core.api.espn.com/v2/sports/basketball/leagues/nba/events";
+const DRAFTKINGS_ID = "100";
+
+const PERIOD_MARKET: Record<Exclude<Period, "full">, string> = {
+  "1q": "1st Quarter",
+  "1h": "1st Half",
+};
+
+type PropBet = {
+  type?: { name?: string };
+  team?: { $ref?: string };
+  odds?: { american?: { value?: string }; total?: { value?: string } };
+  current?: { target?: { value?: number } };
+};
+
+/** Spread / total / moneyline for the 1st quarter and 1st half, if posted. */
+export async function getPeriodLines(
+  eventId: string,
+  homeTeamId: string,
+): Promise<Partial<Record<Exclude<Period, "full">, GameLines>>> {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 120, expire: 600 });
+
+  const base = `${CORE_URL}/${eventId}/competitions/${eventId}/odds/${DRAFTKINGS_ID}/propBets?limit=1000`;
+  const first = await espnFetch(base);
+  if (first.status === 404) return {};
+  if (!first.ok) throw new Error(`ESPN prop bets returned ${first.status}`);
+  const page1 = await first.json();
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, (page1.pageCount ?? 1) - 1) }, (_, i) =>
+      espnFetch(`${base}&page=${i + 2}`).then((r) =>
+        r.ok ? r.json() : { items: [] },
+      ),
+    ),
+  );
+  const items: PropBet[] = [page1, ...rest].flatMap((p) => p.items ?? []);
+
+  const teamId = (b: PropBet) => b.team?.$ref?.match(/\/teams\/(\d+)/)?.[1];
+  const out: Partial<Record<Exclude<Period, "full">, GameLines>> = {};
+  for (const [period, prefix] of Object.entries(PERIOD_MARKET) as [
+    Exclude<Period, "full">,
+    string,
+  ][]) {
+    const market = (kind: string) =>
+      items.filter((b) => b.type?.name === `${prefix} ${kind}`);
+    const lines: GameLines = { provider: "DraftKings" };
+
+    const spread = market("Spread");
+    const homeSpread = spread.find((b) => teamId(b) === homeTeamId);
+    const awaySpread = spread.find((b) => b.team && teamId(b) !== homeTeamId);
+    lines.homeSpread = num(homeSpread?.odds?.total?.value);
+    lines.homeSpreadOdds = num(homeSpread?.odds?.american?.value);
+    lines.awaySpreadOdds = num(awaySpread?.odds?.american?.value);
+
+    // ESPN doesn't label the sides of a game total; they're listed over, then under.
+    const [over, under] = market("Total");
+    lines.total = num(over?.current?.target?.value ?? over?.odds?.total?.value);
+    lines.overOdds = num(over?.odds?.american?.value);
+    lines.underOdds = num(under?.odds?.american?.value);
+
+    const ml = market("Moneyline");
+    lines.homeMoneyline = num(
+      ml.find((b) => teamId(b) === homeTeamId)?.odds?.american?.value,
+    );
+    lines.awayMoneyline = num(
+      ml.find((b) => b.team && teamId(b) !== homeTeamId)?.odds?.american?.value,
+    );
+
+    if (
+      lines.homeSpread !== undefined ||
+      lines.total !== undefined ||
+      lines.homeMoneyline !== undefined
+    )
+      out[period] = lines;
+  }
+  return out;
 }
