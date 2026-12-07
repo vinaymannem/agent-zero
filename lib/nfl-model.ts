@@ -147,8 +147,14 @@ export type ScheduleGame = {
   home: string;
   neutral: boolean;
   result: number | null; // home − away
+  homeScore: number | null;
+  awayScore: number | null;
   spreadLine: number | null; // expected home margin (+ = home favored)
   totalLine: number | null;
+  homeSpreadOdds: number | null;
+  awaySpreadOdds: number | null;
+  overOdds: number | null;
+  underOdds: number | null;
 };
 
 export async function loadSchedule(season: number): Promise<ScheduleGame[]> {
@@ -170,8 +176,14 @@ export async function loadSchedule(season: number): Promise<ScheduleGame[]> {
       home: r[ix.home_team],
       neutral: r[ix.location] === "Neutral",
       result: num(r[ix.result]),
+      homeScore: num(r[ix.home_score]),
+      awayScore: num(r[ix.away_score]),
       spreadLine: num(r[ix.spread_line]),
       totalLine: num(r[ix.total_line]),
+      homeSpreadOdds: num(r[ix.home_spread_odds]),
+      awaySpreadOdds: num(r[ix.away_spread_odds]),
+      overOdds: num(r[ix.over_odds]),
+      underOdds: num(r[ix.under_odds]),
     });
   }
   return out;
@@ -332,6 +344,11 @@ export type NflGamePrediction = {
   pHome: number;
   spreadLine: number | null;
   totalLine: number | null;
+  /** American odds for each side at the time of the run (nflverse schedule). */
+  odds: { homeSpread: number; awaySpread: number; over: number; under: number };
+  gameday: string; // YYYY-MM-DD
+  /** The game already has a final result. */
+  played: boolean;
   spreadEdge: number | null; // model margin − market margin (+ = likes home)
   totalEdge: number | null; // + = likes over
   elo: { away: number; home: number; spread: number; pHome: number };
@@ -419,6 +436,14 @@ export async function predictWeek(
       totalLine: g.totalLine,
       spreadEdge: g.spreadLine === null ? null : margin - g.spreadLine,
       totalEdge: g.totalLine === null ? null : total - g.totalLine,
+      odds: {
+        homeSpread: g.homeSpreadOdds ?? -110,
+        awaySpread: g.awaySpreadOdds ?? -110,
+        over: g.overOdds ?? -110,
+        under: g.underOdds ?? -110,
+      },
+      gameday: g.gameday,
+      played: g.result !== null,
       elo: {
         away: eA,
         home: eH,
@@ -435,4 +460,65 @@ export async function predictWeek(
     plays: plays.filter((p) => p.week <= through).length,
     games,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Bet verdicts: Value when the gap to the market is big enough, Lean below.
+// ---------------------------------------------------------------------------
+
+export const NFL_SPREAD_VALUE_GAP = 3;
+export const NFL_TOTAL_VALUE_GAP = 5;
+
+export type NflPick = {
+  market: "Spread" | "Total";
+  side: "home" | "away" | "over" | "under";
+  /** Picked side's spread (e.g. +3.5) or the total. */
+  line: number;
+  odds: number;
+  label: string; // "NE +5.5", "Over 39.5"
+  gap: number; // points between model and market
+  modelProb: number;
+  verdict: "value" | "lean";
+};
+
+const fmtSpread = (n: number) =>
+  Math.abs(n) < 0.05 ? "PK" : `${n > 0 ? "+" : "−"}${Math.abs(n)}`;
+
+/** The model's spread and total leans for a game, each rated Value or Lean. */
+export function nflPicks(p: NflGamePrediction): NflPick[] {
+  const picks: NflPick[] = [];
+  if (p.spreadLine !== null && p.spreadEdge !== null && p.spreadEdge !== 0) {
+    const home = p.spreadEdge > 0;
+    // spreadLine is the expected home margin, so the home side's line is its negative.
+    const line = home ? -p.spreadLine : p.spreadLine;
+    const team = home ? p.home.team : p.away.team;
+    const pHomeCover = phi((p.margin - p.spreadLine) / MARGIN_SD);
+    picks.push({
+      market: "Spread",
+      side: home ? "home" : "away",
+      line,
+      odds: home ? p.odds.homeSpread : p.odds.awaySpread,
+      label: `${team} ${fmtSpread(line)}`,
+      gap: Math.abs(p.spreadEdge),
+      modelProb: home ? pHomeCover : 1 - pHomeCover,
+      verdict:
+        Math.abs(p.spreadEdge) >= NFL_SPREAD_VALUE_GAP ? "value" : "lean",
+    });
+  }
+  if (p.totalLine !== null && p.totalEdge !== null && p.totalEdge !== 0) {
+    const over = p.totalEdge > 0;
+    // Same normal-error assumption as the margin, scaled for totals.
+    const pOver = phi((p.total - p.totalLine) / MARGIN_SD);
+    picks.push({
+      market: "Total",
+      side: over ? "over" : "under",
+      line: p.totalLine,
+      odds: over ? p.odds.over : p.odds.under,
+      label: `${over ? "Over" : "Under"} ${p.totalLine}`,
+      gap: Math.abs(p.totalEdge),
+      modelProb: over ? pOver : 1 - pOver,
+      verdict: Math.abs(p.totalEdge) >= NFL_TOTAL_VALUE_GAP ? "value" : "lean",
+    });
+  }
+  return picks;
 }

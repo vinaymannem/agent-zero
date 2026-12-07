@@ -1,6 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Game, Team } from "@/lib/nba";
+import {
+  parseLine,
+  parseOdds,
+  type GameModel,
+  type League,
+  type Leg,
+} from "@/lib/parlay-math";
+import { PickCell } from "@/app/parlay/pick-cell";
 import { LocalTime } from "./local-time";
 
 type Verdict = "value" | "lean";
@@ -12,103 +20,184 @@ export type BetHighlights = {
   moneyline?: { side: "home" | "away"; verdict: Verdict };
 };
 
-const CELL: Record<Verdict, string> = {
-  value:
-    "bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/40 dark:text-emerald-400",
-  lean: "bg-amber-400/20 text-amber-700 ring-1 ring-amber-400/50 dark:text-amber-300",
-};
-
 /**
- * A game's teams, status and lines. Clickable when `href` is given. Line cells
- * named in `highlights` are tinted green (value) or yellow (lean).
+ * A game's teams, status and lines. The card links to `href`; each line cell is a
+ * button that adds it to the parlay slip (pre-game only, when `league` is set).
+ * Cells named in `highlights` are tinted green (value) or yellow (lean); `model`
+ * gives the parlay slip our probability for each cell.
  */
 export function GameCard({
   game,
   href,
   highlights = {},
+  league,
+  model,
 }: {
   game: Game;
   href?: string;
   highlights?: BetHighlights;
+  league?: League;
+  model?: GameModel;
 }) {
   const { home, away, odds, state } = game;
   const showScore = state !== "pre";
-  const card =
-    "block rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950";
   const { spread: hs, total: ht, moneyline: hm } = highlights;
   const pick = <T,>(h: { side: T; verdict: Verdict } | undefined, side: T) =>
     h?.side === side ? h.verdict : undefined;
 
-  const content = (
-    <>
-      <div className="mb-4 flex items-center justify-between text-xs">
-        <Status game={game} />
-        <span className="truncate pl-4 text-zinc-500">
-          {game.broadcasts.slice(0, 2).join(" · ")}
-        </span>
-      </div>
+  // Parlay legs for each cell (only bettable before tip-off).
+  const matchup = `${away.abbr} @ ${home.abbr}`;
+  const mkLeg = (
+    market: Leg["market"],
+    side: Leg["side"],
+    line: number | null | undefined,
+    price: string | undefined,
+    label: string,
+  ): Leg | undefined => {
+    const o = parseOdds(price);
+    if (!league || state !== "pre" || o === null) return undefined;
+    if (market !== "Moneyline" && (line === null || line === undefined))
+      return undefined;
+    return {
+      league,
+      gameId: game.id,
+      matchup,
+      market,
+      side,
+      line: line ?? undefined,
+      odds: o,
+      label,
+    };
+  };
+  const spreadLeg = (side: "home" | "away", t: Team, s?: string, o?: string) =>
+    mkLeg("Spread", side, parseLine(s), o, `${t.abbr} ${s ?? ""}`.trim());
+  const total = odds?.total?.line;
 
-      <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-4 gap-y-3 text-sm">
-        <span className="text-xs uppercase tracking-wide text-zinc-500">
-          Team
-        </span>
-        <span className="w-16 text-right text-xs uppercase tracking-wide text-zinc-500">
-          Spread
-        </span>
-        <span className="w-16 text-right text-xs uppercase tracking-wide text-zinc-500">
-          Total
-        </span>
-        <span className="w-16 text-right text-xs uppercase tracking-wide text-zinc-500">
-          ML
-        </span>
+  const legs = {
+    away: {
+      spread: spreadLeg(
+        "away",
+        away,
+        odds?.spread?.away,
+        odds?.spread?.awayOdds,
+      ),
+      total: mkLeg(
+        "Total",
+        "over",
+        total,
+        odds?.total?.overOdds,
+        `Over ${total}`,
+      ),
+      ml: mkLeg(
+        "Moneyline",
+        "away",
+        null,
+        odds?.moneyline?.away,
+        `${away.abbr} ML`,
+      ),
+    },
+    home: {
+      spread: spreadLeg(
+        "home",
+        home,
+        odds?.spread?.home,
+        odds?.spread?.homeOdds,
+      ),
+      total: mkLeg(
+        "Total",
+        "under",
+        total,
+        odds?.total?.underOdds,
+        `Under ${total}`,
+      ),
+      ml: mkLeg(
+        "Moneyline",
+        "home",
+        null,
+        odds?.moneyline?.home,
+        `${home.abbr} ML`,
+      ),
+    },
+  };
 
-        <TeamRow
-          team={away}
-          showScore={showScore}
-          winning={showScore && (away.score ?? 0) > (home.score ?? 0)}
-          spread={odds?.spread?.away}
-          spreadOdds={odds?.spread?.awayOdds}
-          total={odds?.total?.line ? `o${odds.total.line}` : undefined}
-          totalOdds={odds?.total?.overOdds}
-          ml={odds?.moneyline?.away}
-          hl={{
-            spread: pick(hs, "away"),
-            total: pick(ht, "over"),
-            ml: pick(hm, "away"),
-          }}
-        />
-        <TeamRow
-          team={home}
-          showScore={showScore}
-          winning={showScore && (home.score ?? 0) > (away.score ?? 0)}
-          spread={odds?.spread?.home}
-          spreadOdds={odds?.spread?.homeOdds}
-          total={odds?.total?.line ? `u${odds.total.line}` : undefined}
-          totalOdds={odds?.total?.underOdds}
-          ml={odds?.moneyline?.home}
-          hl={{
-            spread: pick(hs, "home"),
-            total: pick(ht, "under"),
-            ml: pick(hm, "home"),
-          }}
-        />
-      </div>
-
-      <div className="mt-4 flex justify-between text-xs text-zinc-500">
-        <span className="truncate">{game.venue}</span>
-        {odds && <span className="pl-4">Lines: {odds.provider}</span>}
-      </div>
-    </>
-  );
-  return href ? (
-    <Link
-      href={href}
-      className={`${card} transition-colors hover:border-emerald-500/40`}
+  return (
+    <article
+      className={`relative block rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950 ${
+        href ? "transition-colors hover:border-emerald-500/40" : ""
+      }`}
     >
-      {content}
-    </Link>
-  ) : (
-    <article className={card}>{content}</article>
+      {/* Stretched link: the whole card opens the game, except the line buttons above it. */}
+      {href && (
+        <Link
+          href={href}
+          className="absolute inset-0 rounded-2xl"
+          aria-label={`${matchup} details`}
+        />
+      )}
+      <div className="pointer-events-none relative">
+        <div className="mb-4 flex items-center justify-between text-xs">
+          <Status game={game} />
+          <span className="truncate pl-4 text-zinc-500">
+            {game.broadcasts.slice(0, 2).join(" · ")}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-4 gap-y-3 text-sm">
+          <span className="text-xs uppercase tracking-wide text-zinc-500">
+            Team
+          </span>
+          <span className="w-16 text-right text-xs uppercase tracking-wide text-zinc-500">
+            Spread
+          </span>
+          <span className="w-16 text-right text-xs uppercase tracking-wide text-zinc-500">
+            Total
+          </span>
+          <span className="w-16 text-right text-xs uppercase tracking-wide text-zinc-500">
+            ML
+          </span>
+
+          <TeamRow
+            team={away}
+            showScore={showScore}
+            winning={showScore && (away.score ?? 0) > (home.score ?? 0)}
+            spread={odds?.spread?.away}
+            spreadOdds={odds?.spread?.awayOdds}
+            total={total ? `o${total}` : undefined}
+            totalOdds={odds?.total?.overOdds}
+            ml={odds?.moneyline?.away}
+            hl={{
+              spread: pick(hs, "away"),
+              total: pick(ht, "over"),
+              ml: pick(hm, "away"),
+            }}
+            legs={legs.away}
+            model={model}
+          />
+          <TeamRow
+            team={home}
+            showScore={showScore}
+            winning={showScore && (home.score ?? 0) > (away.score ?? 0)}
+            spread={odds?.spread?.home}
+            spreadOdds={odds?.spread?.homeOdds}
+            total={total ? `u${total}` : undefined}
+            totalOdds={odds?.total?.underOdds}
+            ml={odds?.moneyline?.home}
+            hl={{
+              spread: pick(hs, "home"),
+              total: pick(ht, "under"),
+              ml: pick(hm, "home"),
+            }}
+            legs={legs.home}
+            model={model}
+          />
+        </div>
+
+        <div className="mt-4 flex justify-between text-xs text-zinc-500">
+          <span className="truncate">{game.venue}</span>
+          {odds && <span className="pl-4">Lines: {odds.provider}</span>}
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -141,8 +230,10 @@ function TeamRow(props: {
   totalOdds?: string;
   ml?: string;
   hl: { spread?: Verdict; total?: Verdict; ml?: Verdict };
+  legs: { spread?: Leg; total?: Leg; ml?: Leg };
+  model?: GameModel;
 }) {
-  const { team, hl } = props;
+  const { team, hl, legs, model } = props;
   return (
     <>
       <div className="flex min-w-0 items-center gap-3">
@@ -173,48 +264,36 @@ function TeamRow(props: {
           </span>
         )}
       </div>
-      <Line
-        value={props.spread}
-        odds={props.spreadOdds}
-        className="w-16"
-        verdict={hl.spread}
-      />
-      <Line
-        value={props.total}
-        odds={props.totalOdds}
-        className="w-16"
-        verdict={hl.total}
-      />
-      <Line value={props.ml} className="w-16" verdict={hl.ml} />
+      {/* Line buttons opt back into pointer events above the stretched card link. */}
+      <div className={legs.spread ? "pointer-events-auto" : ""}>
+        <PickCell
+          value={props.spread}
+          odds={props.spreadOdds}
+          verdict={hl.spread}
+          leg={legs.spread}
+          model={model}
+          className="w-16"
+        />
+      </div>
+      <div className={legs.total ? "pointer-events-auto" : ""}>
+        <PickCell
+          value={props.total}
+          odds={props.totalOdds}
+          verdict={hl.total}
+          leg={legs.total}
+          model={model}
+          className="w-16"
+        />
+      </div>
+      <div className={legs.ml ? "pointer-events-auto" : ""}>
+        <PickCell
+          value={props.ml}
+          verdict={hl.ml}
+          leg={legs.ml}
+          model={model}
+          className="w-16"
+        />
+      </div>
     </>
-  );
-}
-
-function Line({
-  value,
-  odds,
-  className,
-  verdict,
-}: {
-  value?: string;
-  odds?: string;
-  className: string;
-  verdict?: Verdict;
-}) {
-  return (
-    <div
-      // Fixed box so highlighted cells match whether or not there's a price line.
-      className={`flex h-11 flex-col items-end justify-center rounded-md px-1.5 text-right font-mono tabular-nums ${className} ${
-        verdict ? CELL[verdict] : ""
-      }`}
-      title={verdict ? (verdict === "value" ? "Value bet" : "Lean") : undefined}
-    >
-      <div className={verdict ? "font-semibold" : ""}>{value ?? "—"}</div>
-      {odds && (
-        <div className={`text-xs ${verdict ? "" : "text-zinc-500"}`}>
-          {odds}
-        </div>
-      )}
-    </div>
   );
 }

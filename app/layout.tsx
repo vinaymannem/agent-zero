@@ -3,6 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Link from "next/link";
 import { Suspense } from "react";
 import { NavTabs, SiteNav } from "./site-nav";
+import { ParlayProvider } from "./parlay/parlay-context";
+import { ParlaySlip } from "./parlay/parlay-slip";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -29,7 +31,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col bg-zinc-50 dark:bg-black">
         <header className="sticky top-0 z-20 border-b border-black/5 bg-white/70 backdrop-blur-md dark:border-white/10 dark:bg-black/60">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
-            <Link href="/" className="font-mono text-lg font-semibold tracking-tight">
+            <Link
+              href="/"
+              className="font-mono text-lg font-semibold tracking-tight"
+            >
               agent<span className="text-emerald-500">/</span>zero
             </Link>
             <Suspense fallback={<NavTabs />}>
@@ -37,7 +42,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </Suspense>
           </div>
         </header>
-        {children}
+        <ParlayProvider>
+          {children}
+          <ParlaySlip />
+        </ParlayProvider>
       </body>
     </html>
   );

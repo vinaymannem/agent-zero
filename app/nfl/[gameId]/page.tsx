@@ -3,7 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getNflGameHeader, type NflTeamHeader } from "@/lib/nfl";
-import { LEAGUE_PTS, PLAYS, type SideBreakdown } from "@/lib/nfl-model";
+import {
+  LEAGUE_PTS,
+  PLAYS,
+  nflPicks,
+  type SideBreakdown,
+} from "@/lib/nfl-model";
 import {
   getOrRunNflGamePrediction,
   type StoredNflGame,
@@ -165,6 +170,7 @@ function Prediction({
       <section className="mt-4 grid gap-4 md:grid-cols-2">
         <MarketCard
           title="Spread"
+          verdict={nflPicks(pred).find((x) => x.market === "Spread")?.verdict}
           market={
             pred.spreadLine === null
               ? "—"
@@ -182,6 +188,7 @@ function Prediction({
         />
         <MarketCard
           title="Total"
+          verdict={nflPicks(pred).find((x) => x.market === "Total")?.verdict}
           market={pred.totalLine === null ? "—" : String(pred.totalLine)}
           model={pred.total.toFixed(1)}
           edge={pred.totalEdge}
@@ -253,20 +260,38 @@ function MarketCard({
   model,
   edge,
   lean,
+  verdict,
 }: {
   title: string;
   market: string;
   model: string;
   edge: number | null;
   lean?: string;
+  verdict?: "value" | "lean";
 }) {
+  const ring =
+    verdict === "value"
+      ? "ring-1 ring-emerald-500/50"
+      : verdict === "lean"
+        ? "ring-1 ring-amber-400/60"
+        : "";
   return (
-    <div className={card}>
+    <div className={`${card} ${ring}`}>
       <div className="mb-3 flex items-baseline justify-between">
         <h3 className="font-semibold">{title}</h3>
         {lean && edge !== null && (
-          <span className="text-sm">
-            <span className="text-zinc-500">Lean </span>
+          <span className="flex items-center gap-2 text-sm">
+            {verdict && (
+              <span
+                className={`rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                  verdict === "value"
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                    : "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                }`}
+              >
+                {verdict}
+              </span>
+            )}
             <span className="font-semibold">{lean}</span>
           </span>
         )}

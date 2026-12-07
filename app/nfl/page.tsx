@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getNflWeek } from "@/lib/nfl";
+import { MARGIN_SD, nflPicks } from "@/lib/nfl-model";
+import type { GameModel } from "@/lib/parlay-math";
+import { getOrRunNflWeek } from "@/lib/nfl-predictions";
 import type { Game } from "@/lib/nba";
-import { GameCard } from "../nba/game-card";
+import { GameCard, type BetHighlights } from "../nba/game-card";
+import { NflTabs } from "./nfl-tabs";
 
 export const metadata: Metadata = {
   title: "NFL · agent/zero",
@@ -11,6 +15,7 @@ export const metadata: Metadata = {
 export default function NflPage() {
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+      <NflTabs />
       <Suspense fallback={<WeekSkeleton />}>
         <CurrentWeek />
       </Suspense>
@@ -46,18 +51,14 @@ async function CurrentWeek() {
           No NFL games this week.
         </p>
       ) : (
-        <div className="space-y-8">
-          {days.map(([day, games]) => (
-            <section key={day}>
-              <h2 className="mb-3 text-sm font-medium text-zinc-500">{day}</h2>
-              <div className="grid gap-4 md:grid-cols-2">
-                {games.map((g) => (
-                  <GameCard key={g.id} game={g} href={`/nfl/${g.id}`} />
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
+        // Cards render right away; Value/Lean highlights stream in once the
+        // week's predictions load (stored, or computed on the spot).
+        <Suspense fallback={<Days days={days} />}>
+          <DaysWithPicks
+            days={days}
+            week={week.seasonType === 2 ? week.number : 0}
+          />
+        </Suspense>
       )}
 
       {week.byes.length > 0 && (
@@ -67,6 +68,81 @@ async function CurrentWeek() {
       )}
     </>
   );
+}
+
+function Days({
+  days,
+  highlights = {},
+  models = {},
+}: {
+  days: [string, Game[]][];
+  highlights?: Record<string, BetHighlights>;
+  models?: Record<string, GameModel>;
+}) {
+  return (
+    <div className="space-y-8">
+      {days.map(([day, games]) => (
+        <section key={day}>
+          <h2 className="mb-3 text-sm font-medium text-zinc-500">{day}</h2>
+          <div className="grid gap-4 md:grid-cols-2">
+            {games.map((g) => (
+              <GameCard
+                key={g.id}
+                game={g}
+                href={`/nfl/${g.id}`}
+                highlights={highlights[g.id]}
+                league="NFL"
+                model={models[g.id]}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Highlights the model's spread / total picks (green = Value, yellow = Lean) on games not yet started. */
+async function DaysWithPicks({
+  days,
+  week,
+}: {
+  days: [string, Game[]][];
+  week: number;
+}) {
+  const preds = await getOrRunNflWeek(week).catch(() => null);
+  const upcoming = new Set(
+    days.flatMap(([, gs]) =>
+      gs.filter((g) => g.state === "pre").map((g) => g.id),
+    ),
+  );
+  const highlights: Record<string, BetHighlights> = {};
+  const models: Record<string, GameModel> = {};
+  for (const p of preds?.games ?? []) {
+    if (!upcoming.has(p.espnId)) continue;
+    const h: BetHighlights = {};
+    for (const pick of nflPicks(p)) {
+      if (
+        pick.market === "Spread" &&
+        (pick.side === "home" || pick.side === "away")
+      )
+        h.spread = { side: pick.side, verdict: pick.verdict };
+      if (
+        pick.market === "Total" &&
+        (pick.side === "over" || pick.side === "under")
+      )
+        h.total = { side: pick.side, verdict: pick.verdict };
+    }
+    highlights[p.espnId] = h;
+    // Same error assumption the NFL model uses for both margin and total.
+    models[p.espnId] = {
+      margin: p.margin,
+      total: p.total,
+      marginSd: MARGIN_SD,
+      totalSd: MARGIN_SD,
+    };
+  }
+  return <Days days={days} highlights={highlights} models={models} />;
 }
 
 /** Groups games by kickoff day in US Eastern time ("Sunday, December 6"). */

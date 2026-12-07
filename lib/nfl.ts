@@ -6,6 +6,7 @@ const NFL_SCOREBOARD_URL =
 
 export type NflWeek = {
   label: string; // "Week 13", "Wild Card", ...
+  number: number;
   seasonType: number; // 1 pre, 2 regular, 3 post
   games: Game[];
   byes: string[]; // team abbreviations on bye
@@ -36,6 +37,7 @@ export async function getNflWeek(): Promise<NflWeek> {
           ? `Preseason week ${n}`
           : `Week ${n}`,
     seasonType: type,
+    number: n,
     games: parseScoreboard(data).sort((a, b) =>
       a.startTime.localeCompare(b.startTime),
     ),

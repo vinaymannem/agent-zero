@@ -1,7 +1,13 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { getGameDetail, getGames, todayET, type Game } from "@/lib/nba";
-import { finalProjection, valueAnalysis } from "@/lib/projection";
+import {
+  MARGIN_SD,
+  TOTAL_SD,
+  finalProjection,
+  valueAnalysis,
+} from "@/lib/projection";
+import type { GameModel } from "@/lib/parlay-math";
 import { GameCard, type BetHighlights } from "./game-card";
 import { NbaTabs } from "./nba-tabs";
 
@@ -61,7 +67,9 @@ async function TodaysGames() {
             // projection for that game is ready.
             <Suspense
               key={g.id}
-              fallback={<GameCard game={g} href={`/nba/${g.id}`} />}
+              fallback={
+                <GameCard game={g} href={`/nba/${g.id}`} league="NBA" />
+              }
             >
               <RatedGameCard game={g} />
             </Suspense>
@@ -73,37 +81,53 @@ async function TodaysGames() {
 }
 
 async function RatedGameCard({ game }: { game: Game }) {
+  const { highlights, model } = await rate(game);
   return (
     <GameCard
       game={game}
       href={`/nba/${game.id}`}
-      highlights={await bestBets(game)}
+      league="NBA"
+      highlights={highlights}
+      model={model}
     />
   );
 }
 
-/** Same analysis as the game's Prediction & value tab; only for games not yet started. */
-async function bestBets(game: Game): Promise<BetHighlights> {
-  if (game.state !== "pre") return {};
+/**
+ * Same analysis as the game's Prediction & value tab (games not yet started):
+ * value/lean highlights, plus the projection the parlay slip prices legs with.
+ */
+async function rate(
+  game: Game,
+): Promise<{ highlights: BetHighlights; model?: GameModel }> {
+  if (game.state !== "pre") return { highlights: {} };
   try {
     const detail = await getGameDetail(game.id);
-    if (!detail?.lines) return {};
+    if (!detail) return { highlights: {} };
     const proj = await finalProjection(detail);
-    if (!proj) return {};
-    const out: BetHighlights = {};
-    for (const m of valueAnalysis(detail, proj, detail.lines)) {
+    if (!proj) return { highlights: {} };
+    const model: GameModel = {
+      margin: proj.home - proj.away,
+      total: proj.home + proj.away,
+      marginSd: MARGIN_SD,
+      totalSd: TOTAL_SD,
+    };
+    const highlights: BetHighlights = {};
+    for (const m of detail.lines
+      ? valueAnalysis(detail, proj, detail.lines)
+      : []) {
       if (m.verdict === "none") continue;
       const { side } = m.best;
       if (m.market === "Spread" && (side === "home" || side === "away"))
-        out.spread = { side, verdict: m.verdict };
+        highlights.spread = { side, verdict: m.verdict };
       if (m.market === "Moneyline" && (side === "home" || side === "away"))
-        out.moneyline = { side, verdict: m.verdict };
+        highlights.moneyline = { side, verdict: m.verdict };
       if (m.market === "Total" && (side === "over" || side === "under"))
-        out.total = { side, verdict: m.verdict };
+        highlights.total = { side, verdict: m.verdict };
     }
-    return out;
+    return { highlights, model };
   } catch {
-    return {}; // no highlights if the projection can't be computed
+    return { highlights: {} }; // no highlights or model if the projection can't be computed
   }
 }
 

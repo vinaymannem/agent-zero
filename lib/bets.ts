@@ -8,6 +8,9 @@ import {
   valueAnalysis,
   type MarketValue,
 } from "./projection";
+import { loadSchedule, nflPicks, type NflWeekPredictions } from "./nfl-model";
+
+const NFL_SEASON = 2026;
 
 // ---------------------------------------------------------------------------
 // Tracked bets: recorded daily at 6pm ET, graded after games go final.
@@ -16,7 +19,11 @@ import {
 
 export type BetResult = "win" | "loss" | "push";
 
+export type League = "NBA" | "NFL";
+
 export type TrackedBet = {
+  /** Missing on bets recorded before NFL tracking existed — those are NBA. */
+  league?: League;
   id: string; // `${gameId}:${market}`
   date: string; // YYYYMMDD (ET)
   gameId: string;
@@ -148,6 +155,7 @@ export async function recordTodaysBets(): Promise<RecordSummary> {
         const id = `${g.id}:${m.market}`;
         if (byId.has(id)) continue; // keep the first recorded price
         byId.set(id, {
+          league: "NBA",
           id,
           date,
           gameId: g.id,
@@ -208,7 +216,7 @@ export function gradeBet(
 }
 
 /** Grades ungraded bets from the last `lookbackDays` whose games are final. */
-export async function gradeOpenBets(lookbackDays = 7) {
+export async function gradeOpenBets(lookbackDays = 14) {
   const store = getStore();
   const days = (await store.days()).slice(0, lookbackDays);
   let graded = 0;
@@ -216,17 +224,24 @@ export async function gradeOpenBets(lookbackDays = 7) {
   for (const date of days) {
     const bets = await store.getDay(date);
     if (bets.every((b) => b.result)) continue;
-    // One scoreboard call per day gives every final score.
-    const finals = new Map(
-      (await getGames(date))
-        .filter(
-          (g) =>
-            g.state === "post" &&
-            g.home.score !== undefined &&
-            g.away.score !== undefined,
+    // NBA: one scoreboard call per day gives every final score.
+    // NFL: nflverse's schedule has every final, keyed by ESPN id.
+    const open_ = bets.filter((b) => !b.result);
+    const finals = new Map<string, { away: number; home: number }>();
+    if (open_.some((b) => b.league === "NFL")) {
+      nflFinals ??= loadNflFinals();
+      for (const [id, f] of await nflFinals) finals.set(id, f);
+    }
+    if (open_.some((b) => (b.league ?? "NBA") === "NBA")) {
+      for (const g of await getGames(date)) {
+        if (
+          g.state === "post" &&
+          g.home.score !== undefined &&
+          g.away.score !== undefined
         )
-        .map((g) => [g.id, { away: g.away.score!, home: g.home.score! }]),
-    );
+          finals.set(g.id, { away: g.away.score, home: g.home.score });
+      }
+    }
     let changed = false;
     const next = bets.map((b) => {
       if (b.result) return b;
@@ -241,10 +256,74 @@ export async function gradeOpenBets(lookbackDays = 7) {
     });
     if (changed) await store.setDay(date, next);
   }
+  nflFinals = undefined; // refetch next run
   return { graded, open };
 }
 
+let nflFinals: Promise<Map<string, { away: number; home: number }>> | undefined;
+
+async function loadNflFinals() {
+  const sched = await loadSchedule(NFL_SEASON);
+  return new Map(
+    sched
+      .filter(
+        (g) =>
+          g.homeScore !== null && g.awayScore !== null && g.result !== null,
+      )
+      .map((g) => [g.espnId, { away: g.awayScore!, home: g.homeScore! }]),
+  );
+}
+
+/**
+ * Records the NFL model's spread and total picks for a week (run by the Wednesday
+ * job, at the schedule's current lines). Value = spread gap ≥ 3 / total gap ≥ 5;
+ * anything smaller is a Lean. Games that already have a result are skipped, and a
+ * pick already recorded keeps its first price.
+ */
+export async function recordNflBets(preds: NflWeekPredictions) {
+  const store = getStore();
+  const now = new Date().toISOString();
+  const byDate = new Map<string, TrackedBet[]>();
+  for (const g of preds.games) {
+    if (g.played) continue;
+    const date = g.gameday.replaceAll("-", "");
+    for (const pick of nflPicks(g)) {
+      const list = byDate.get(date) ?? [];
+      list.push({
+        league: "NFL",
+        id: `${g.espnId}:${pick.market}`,
+        date,
+        gameId: g.espnId,
+        matchup: `${g.away.team} @ ${g.home.team}`,
+        startTime: g.gameday,
+        market: pick.market,
+        side: pick.side,
+        line: pick.line,
+        odds: pick.odds,
+        label: pick.label,
+        verdict: pick.verdict,
+        modelProb: pick.modelProb,
+        ev: pick.modelProb * unitProfit(pick.odds) - (1 - pick.modelProb),
+        projected: { away: g.away.points, home: g.home.points },
+        recordedAt: now,
+      });
+      byDate.set(date, list);
+    }
+  }
+  let recorded = 0;
+  for (const [date, bets] of byDate) {
+    const existing = await store.getDay(date);
+    const ids = new Set(existing.map((b) => b.id));
+    const fresh = bets.filter((b) => !ids.has(b.id));
+    if (fresh.length) await store.setDay(date, [...existing, ...fresh]);
+    recorded += fresh.length;
+  }
+  return { recorded };
+}
+
 // --- read -----------------------------------------------------------------
+
+export const leagueOf = (b: TrackedBet): League => b.league ?? "NBA";
 
 export async function getAllBets(): Promise<TrackedBet[]> {
   const store = getStore();
