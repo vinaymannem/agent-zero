@@ -1,0 +1,198 @@
+import { Suspense } from "react";
+import type { GameDetail } from "@/lib/nba";
+import {
+  MARGIN_SD,
+  TOTAL_SD,
+  VALUE_THRESHOLD,
+  finalProjection,
+  valueAnalysis,
+  type FinalProjection,
+  type MarketValue,
+  type Pick,
+} from "@/lib/projection";
+import { LoadError, PredictionBox, ScorePrediction, loadGame } from "../shared";
+
+export default function ValueTab({ params }: PageProps<"/nba/[gameId]/value">) {
+  return (
+    <Suspense
+      fallback={
+        <div className="mt-6 space-y-4">
+          <div className="h-28 animate-pulse rounded-2xl bg-black/5 dark:bg-white/10" />
+          <div className="h-64 animate-pulse rounded-2xl bg-black/5 dark:bg-white/10" />
+        </div>
+      }
+    >
+      <Value params={params} />
+    </Suspense>
+  );
+}
+
+async function Value({ params }: { params: Promise<{ gameId: string }> }) {
+  const game = await loadGame(params);
+  if (!game) return <LoadError />;
+  const proj = await finalProjection(game);
+  if (!proj) return <LoadError />;
+
+  return (
+    <>
+      <section className="mt-6">
+        <h2 className="mb-1 text-lg font-semibold tracking-tight">
+          Final score prediction
+        </h2>
+        <p className="mb-2 text-xs text-zinc-500">{sourceText(proj)}</p>
+        <PredictionBox title="Final projection">
+          <ScorePrediction
+            away={{
+              team: game.away,
+              points: proj.away,
+              detail: detail(proj, "away"),
+            }}
+            home={{
+              team: game.home,
+              points: proj.home,
+              detail: detail(proj, "home"),
+            }}
+          />
+        </PredictionBox>
+      </section>
+
+      <section className="mt-8">
+        <div className="mb-4 flex items-baseline justify-between">
+          <h2 className="text-lg font-semibold tracking-tight">Bet value</h2>
+          {game.lines && (
+            <span className="text-xs text-zinc-500">
+              vs {game.lines.provider} current lines
+            </span>
+          )}
+        </div>
+        <ValueTable game={game} proj={proj} />
+        <p className="mt-4 text-xs leading-5 text-zinc-500">
+          Probabilities assume results land within a normal spread of ±
+          {MARGIN_SD} pts on the margin and ±{TOTAL_SD} on the total.
+          &ldquo;Value&rdquo; means expected profit of at least{" "}
+          {Math.round(VALUE_THRESHOLD * 100)}¢ per $1 after the book&apos;s vig.
+          This is a simple stats model with no adjustment for pace, rest, or
+          travel, and the market is usually sharper — treat flags as a starting
+          point, not a bet slip.
+        </p>
+      </section>
+    </>
+  );
+}
+
+function sourceText(p: FinalProjection) {
+  if (p.sources.length === 2)
+    return "Average of the lineup model (starters' blend + bench) and the court model (frontcourt + backcourt).";
+  if (p.sources[0] === "court")
+    return "Court model only (frontcourt + backcourt) — lineup model inputs didn't fully load.";
+  return "Lineup model only (starters' blend + bench) — court data didn't load.";
+}
+
+function detail(p: FinalProjection, side: "away" | "home") {
+  const parts: string[] = [];
+  if (p.sources.includes("lineup") && p.lineup)
+    parts.push(`Lineup ${p.lineup[side].total.toFixed(1)}`);
+  if (p.sources.includes("court") && p.court)
+    parts.push(`Court ${p.court[side].total.toFixed(1)}`);
+  return parts.join(" · ");
+}
+
+function ValueTable({
+  game,
+  proj,
+}: {
+  game: GameDetail;
+  proj: FinalProjection;
+}) {
+  if (!game.lines) {
+    return (
+      <p className="rounded-2xl border border-black/5 bg-white p-5 text-sm text-zinc-500 dark:border-white/10 dark:bg-zinc-950">
+        No sportsbook lines posted for this game yet.
+      </p>
+    );
+  }
+  const rows = valueAnalysis(game, proj, game.lines);
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-zinc-950">
+      <table className="w-full min-w-[640px] text-sm">
+        <thead className="border-b border-black/5 text-[10px] uppercase tracking-wide text-zinc-500 dark:border-white/10">
+          <tr className="text-right">
+            <th className="px-5 py-3 text-left font-medium">Market</th>
+            <th className="px-3 py-3 text-left font-medium">Model</th>
+            <th className="px-3 py-3 text-left font-medium">Best side</th>
+            <th className="px-3 py-3 font-medium">Edge</th>
+            <th className="px-3 py-3 font-medium">Model %</th>
+            <th className="px-3 py-3 font-medium">Break-even</th>
+            <th className="px-3 py-3 font-medium">EV / $1</th>
+            <th className="px-5 py-3 font-medium">Verdict</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-black/5 dark:divide-white/10">
+          {rows.map((r) => (
+            <Row key={r.market} r={r} />
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const pct = (p: number) => `${(p * 100).toFixed(1)}%`;
+const odds = (o: number) => (o > 0 ? `+${o}` : `${o}`);
+const money = (e: number) => `${e >= 0 ? "+" : "−"}$${Math.abs(e).toFixed(3)}`;
+
+function Row({ r }: { r: MarketValue }) {
+  const { best } = r;
+  return (
+    <tr className="text-right tabular-nums">
+      <td className="px-5 py-4 text-left font-medium">{r.market}</td>
+      <td className="px-3 py-4 text-left font-mono text-zinc-500">{r.model}</td>
+      <td className="px-3 py-4 text-left" title={otherTitle(r.other)}>
+        <span className="font-semibold">{best.label}</span>
+        <span className="ml-1.5 font-mono text-xs text-zinc-500">
+          {odds(best.odds)}
+        </span>
+      </td>
+      <td className="px-3 py-4 font-mono">
+        {r.edgePts === undefined
+          ? "—"
+          : `${r.edgePts >= 0 ? "+" : "−"}${Math.abs(r.edgePts).toFixed(1)}`}
+      </td>
+      <td className="px-3 py-4 font-mono">{pct(best.modelProb)}</td>
+      <td className="px-3 py-4 font-mono text-zinc-500">
+        {pct(best.impliedProb)}
+      </td>
+      <td
+        className={`px-3 py-4 font-mono ${best.ev > 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}
+      >
+        {money(best.ev)}
+      </td>
+      <td className="px-5 py-4">
+        <Verdict v={r.verdict} />
+      </td>
+    </tr>
+  );
+}
+
+function otherTitle(o: Pick) {
+  return `Other side: ${o.label} ${odds(o.odds)} · model ${pct(o.modelProb)} · EV ${money(o.ev)}`;
+}
+
+function Verdict({ v }: { v: MarketValue["verdict"] }) {
+  const map = {
+    value: [
+      "Value",
+      "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+    ],
+    lean: ["Lean", "bg-amber-500/15 text-amber-700 dark:text-amber-400"],
+    none: ["No value", "bg-black/5 text-zinc-500 dark:bg-white/10"],
+  } as const;
+  const [label, cls] = map[v];
+  return (
+    <span
+      className={`rounded px-2 py-1 text-[10px] font-semibold uppercase tracking-wide ${cls}`}
+    >
+      {label}
+    </span>
+  );
+}

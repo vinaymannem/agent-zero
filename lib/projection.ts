@@ -1,0 +1,302 @@
+import {
+  blendPpg,
+  getBenchPpg,
+  getCourtSplits,
+  getPlayerScoring,
+  type GameDetail,
+  type GameLines,
+  type TeamDetail,
+} from "./nba";
+
+// ---------------------------------------------------------------------------
+// Score projections
+// ---------------------------------------------------------------------------
+
+export type LineupProjection = {
+  total: number;
+  starters: number;
+  bench: number | null;
+  /** Inputs (starters + bench) that failed to load; the total is low by that much. */
+  missing: number;
+};
+
+/** Starters' blend PPG + bench PPG (home or road split). */
+export async function lineupProjection(
+  team: TeamDetail,
+  opponent: TeamDetail,
+): Promise<LineupProjection> {
+  const [blends, bench] = await Promise.all([
+    Promise.all(
+      team.lineup.map((s) =>
+        s.playerId
+          ? getPlayerScoring(s.playerId, opponent.abbr)
+              .then((st) => blendPpg(st).value)
+              .catch(() => null)
+          : null,
+      ),
+    ),
+    getBenchPpg(team.id, team.side)
+      .then((b) => b.ppg)
+      .catch(() => null),
+  ]);
+  const known = blends.filter((b): b is number => b !== null);
+  const starters = known.reduce((a, b) => a + b, 0);
+  return {
+    starters,
+    bench,
+    total: starters + (bench ?? 0),
+    missing: team.lineup.length - known.length + (bench === null ? 1 : 0),
+  };
+}
+
+export type CourtProjection = { total: number; front: number; back: number };
+
+/** Expected frontcourt + backcourt points: mean of what each unit scores and what the defense allows. */
+export async function courtProjections(
+  away: TeamDetail,
+  home: TeamDetail,
+): Promise<{ away: CourtProjection; home: CourtProjection }> {
+  const [a, h] = await Promise.all([
+    getCourtSplits(away.id),
+    getCourtSplits(home.id),
+  ]);
+  const side = (off: typeof a, def: typeof a): CourtProjection => {
+    const front = (off.scored.front + def.allowed.front) / 2;
+    const back = (off.scored.back + def.allowed.back) / 2;
+    return { front, back, total: front + back };
+  };
+  return { away: side(a, h), home: side(h, a) };
+}
+
+export type FinalProjection = {
+  away: number;
+  home: number;
+  lineup?: { away: LineupProjection; home: LineupProjection };
+  court?: { away: CourtProjection; home: CourtProjection };
+  /** Which models fed the final number. */
+  sources: ("lineup" | "court")[];
+};
+
+/**
+ * Final score: average of the lineup model and the court model for each team.
+ * A lineup projection with missing inputs is dropped (it would be too low);
+ * if only one model loads, that one is used alone.
+ */
+export async function finalProjection(
+  game: GameDetail,
+): Promise<FinalProjection | null> {
+  const { away, home } = game;
+  const [lineup, court] = await Promise.all([
+    Promise.all([lineupProjection(away, home), lineupProjection(home, away)])
+      .then(([a, h]) => ({ away: a, home: h }))
+      .catch(() => undefined),
+    courtProjections(away, home).catch(() => undefined),
+  ]);
+  const lineupOk =
+    lineup && lineup.away.missing === 0 && lineup.home.missing === 0;
+
+  const models: { away: number; home: number }[] = [];
+  const sources: FinalProjection["sources"] = [];
+  if (lineupOk) {
+    models.push({ away: lineup.away.total, home: lineup.home.total });
+    sources.push("lineup");
+  }
+  if (court) {
+    models.push({ away: court.away.total, home: court.home.total });
+    sources.push("court");
+  }
+  if (models.length === 0) return null;
+  const avg = (k: "away" | "home") =>
+    models.reduce((n, m) => n + m[k], 0) / models.length;
+  return { away: avg("away"), home: avg("home"), lineup, court, sources };
+}
+
+// ---------------------------------------------------------------------------
+// Betting value
+// ---------------------------------------------------------------------------
+
+/**
+ * Typical spread of real NBA results around a point estimate. Used to turn a
+ * projected margin/total into a probability. Rough league-wide figures; our
+ * simple model is less accurate than the market, so treat probabilities as
+ * optimistic.
+ */
+export const MARGIN_SD = 12;
+export const TOTAL_SD = 17;
+/** EV (per $1 staked) needed to call a bet "value". */
+export const VALUE_THRESHOLD = 0.03;
+
+/** Standard normal CDF (Abramowitz–Stegun erf approximation). */
+function phi(z: number): number {
+  const t = 1 / (1 + 0.3275911 * (Math.abs(z) / Math.SQRT2));
+  const y =
+    1 -
+    ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) *
+      t +
+      0.254829592) *
+      t *
+      Math.exp(-(z * z) / 2);
+  return z >= 0 ? (1 + y) / 2 : (1 - y) / 2;
+}
+
+/** American odds → probability needed to break even. */
+export function impliedProb(american: number): number {
+  return american < 0 ? -american / (-american + 100) : 100 / (american + 100);
+}
+
+/** Expected profit per $1 staked. */
+function ev(prob: number, american: number): number {
+  const profit = american < 0 ? 100 / -american : american / 100;
+  return prob * profit - (1 - prob);
+}
+
+export type Pick = {
+  label: string; // "NO +3.5", "Over 231.5", "GS ML"
+  side: "home" | "away" | "over" | "under";
+  /** Spread for the picked side, or the total. Absent for moneyline. */
+  line?: number;
+  odds: number;
+  modelProb: number;
+  impliedProb: number;
+  ev: number;
+};
+
+export type MarketValue = {
+  market: "Spread" | "Total" | "Moneyline";
+  /** Model's view in the market's units, e.g. "NO by 1.2" or "229.4". */
+  model: string;
+  /** Model minus market, in points (spread/total only), from the best pick's side. */
+  edgePts?: number;
+  best: Pick;
+  other: Pick;
+  verdict: "value" | "lean" | "none";
+};
+
+function verdict(e: number): MarketValue["verdict"] {
+  return e >= VALUE_THRESHOLD ? "value" : e > 0 ? "lean" : "none";
+}
+
+function rank(a: Pick, b: Pick): [Pick, Pick] {
+  return a.ev >= b.ev ? [a, b] : [b, a];
+}
+
+const fmtLine = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+
+export function valueAnalysis(
+  game: GameDetail,
+  proj: FinalProjection,
+  lines: GameLines,
+): MarketValue[] {
+  const { away, home } = game;
+  const margin = proj.home - proj.away; // + = home wins by
+  const total = proj.home + proj.away;
+  const marginText =
+    Math.abs(margin) < 0.05
+      ? "Even"
+      : `${margin > 0 ? home.abbr : away.abbr} by ${Math.abs(margin).toFixed(1)}`;
+  const out: MarketValue[] = [];
+
+  if (lines.homeSpread !== undefined) {
+    const hs = lines.homeSpread;
+    const hOdds = lines.homeSpreadOdds ?? -110;
+    const aOdds = lines.awaySpreadOdds ?? -110;
+    const pHome = phi((margin + hs) / MARGIN_SD); // home covers if margin + spread > 0
+    const homePick: Pick = {
+      label: `${home.abbr} ${fmtLine(hs)}`,
+      side: "home",
+      line: hs,
+      odds: hOdds,
+      modelProb: pHome,
+      impliedProb: impliedProb(hOdds),
+      ev: ev(pHome, hOdds),
+    };
+    const awayPick: Pick = {
+      label: `${away.abbr} ${fmtLine(-hs)}`,
+      side: "away",
+      line: -hs,
+      odds: aOdds,
+      modelProb: 1 - pHome,
+      impliedProb: impliedProb(aOdds),
+      ev: ev(1 - pHome, aOdds),
+    };
+    const [best, other] = rank(homePick, awayPick);
+    const homeEdge = margin + hs; // points of cushion for the home side
+    out.push({
+      market: "Spread",
+      model: marginText,
+      edgePts: best === homePick ? homeEdge : -homeEdge,
+      best,
+      other,
+      verdict: verdict(best.ev),
+    });
+  }
+
+  if (lines.total !== undefined) {
+    const t = lines.total;
+    const oOdds = lines.overOdds ?? -110;
+    const uOdds = lines.underOdds ?? -110;
+    const pOver = phi((total - t) / TOTAL_SD);
+    const over: Pick = {
+      label: `Over ${t}`,
+      side: "over",
+      line: t,
+      odds: oOdds,
+      modelProb: pOver,
+      impliedProb: impliedProb(oOdds),
+      ev: ev(pOver, oOdds),
+    };
+    const under: Pick = {
+      label: `Under ${t}`,
+      side: "under",
+      line: t,
+      odds: uOdds,
+      modelProb: 1 - pOver,
+      impliedProb: impliedProb(uOdds),
+      ev: ev(1 - pOver, uOdds),
+    };
+    const [best, other] = rank(over, under);
+    out.push({
+      market: "Total",
+      model: total.toFixed(1),
+      edgePts: best === over ? total - t : t - total,
+      best,
+      other,
+      verdict: verdict(best.ev),
+    });
+  }
+
+  if (lines.homeMoneyline !== undefined && lines.awayMoneyline !== undefined) {
+    const pHome = phi(margin / MARGIN_SD);
+    const homePick: Pick = {
+      label: `${home.abbr} ML`,
+      side: "home",
+      odds: lines.homeMoneyline,
+      modelProb: pHome,
+      impliedProb: impliedProb(lines.homeMoneyline),
+      ev: ev(pHome, lines.homeMoneyline),
+    };
+    const awayPick: Pick = {
+      label: `${away.abbr} ML`,
+      side: "away",
+      odds: lines.awayMoneyline,
+      modelProb: 1 - pHome,
+      impliedProb: impliedProb(lines.awayMoneyline),
+      ev: ev(1 - pHome, lines.awayMoneyline),
+    };
+    const [best, other] = rank(homePick, awayPick);
+    out.push({
+      market: "Moneyline",
+      model: marginText,
+      best,
+      other,
+      verdict: verdict(best.ev),
+    });
+  }
+
+  return out;
+}
+
+/** Profit in units for a 1-unit stake at American odds. */
+export function unitProfit(american: number): number {
+  return american < 0 ? 100 / -american : american / 100;
+}

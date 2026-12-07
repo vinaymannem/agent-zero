@@ -1,93 +1,56 @@
-const features = [
-  {
-    title: "Autonomous",
-    body: "Give it a goal and it plans, acts, and checks its own work without hand-holding.",
-  },
-  {
-    title: "Tool-native",
-    body: "Calls APIs, runs code, and reads files — whatever the task needs.",
-  },
-  {
-    title: "Transparent",
-    body: "Every step is logged so you can see exactly what it did and why.",
-  },
-];
+import Image from "next/image";
+import Link from "next/link";
+import hero from "@/public/hero.jpeg";
 
 export default function Home() {
   return (
-    <div className="flex flex-1 flex-col bg-zinc-50 dark:bg-black">
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-6">
-        <span className="font-mono text-lg font-semibold tracking-tight">
-          agent<span className="text-emerald-500">/</span>zero
-        </span>
-        <nav className="flex gap-6 text-sm text-zinc-600 dark:text-zinc-400">
-          <a href="#features" className="hover:text-foreground">
-            Features
-          </a>
-          <a
-            href="https://github.com/vinaymannem/agent-zero"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-foreground"
-          >
-            GitHub
-          </a>
-        </nav>
-      </header>
+    <main className="relative isolate flex flex-1 items-center justify-center overflow-hidden px-6">
+      {/* grid backdrop */}
+      <div
+        aria-hidden
+        className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgb(0_0_0/0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgb(0_0_0/0.05)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] dark:bg-[linear-gradient(to_right,rgb(255_255_255/0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.06)_1px,transparent_1px)]"
+      />
+      {/* glow */}
+      <div
+        aria-hidden
+        className="absolute left-1/2 top-1/2 -z-10 h-[420px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/20 blur-[120px] dark:bg-emerald-500/15"
+      />
 
-      <main className="flex flex-1 flex-col">
-        <section className="mx-auto flex w-full max-w-5xl flex-col items-start gap-8 px-6 py-24 sm:py-32">
-          <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-            Early preview
+      <div className="flex flex-col items-center py-20 text-center sm:py-24">
+        <h1 className="font-mono text-6xl font-semibold tracking-tighter sm:text-8xl md:text-9xl">
+          <span className="bg-gradient-to-b from-zinc-900 to-zinc-500 bg-clip-text text-transparent dark:from-white dark:to-zinc-500">
+            agent
           </span>
-          <h1 className="max-w-3xl text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">
-            An AI agent that starts from zero and gets things done.
-          </h1>
-          <p className="max-w-xl text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Agent Zero turns plain-language goals into finished work — planning,
-            using tools, and reporting back along the way.
-          </p>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <a
-              href="#features"
-              className="flex h-12 items-center justify-center rounded-full bg-foreground px-6 font-medium text-background transition-opacity hover:opacity-85"
-            >
-              Get started
-            </a>
-            <a
-              href="https://github.com/vinaymannem/agent-zero"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex h-12 items-center justify-center rounded-full border border-black/10 px-6 font-medium transition-colors hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/5"
-            >
-              View on GitHub
-            </a>
-          </div>
-        </section>
+          <span className="text-emerald-500">/</span>
+          <span className="bg-gradient-to-b from-zinc-900 to-zinc-500 bg-clip-text text-transparent dark:from-white dark:to-zinc-500">
+            zero
+          </span>
+        </h1>
 
-        <section
-          id="features"
-          className="border-t border-black/5 bg-white dark:border-white/10 dark:bg-zinc-950"
+        <Link
+          href="/nba"
+          className="group mt-12 inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 py-2.5 text-sm font-medium backdrop-blur transition-colors hover:border-emerald-500/50 dark:border-white/15 dark:bg-white/5"
         >
-          <div className="mx-auto grid w-full max-w-5xl gap-6 px-6 py-20 sm:grid-cols-3">
-            {features.map((f) => (
-              <div
-                key={f.title}
-                className="rounded-2xl border border-black/5 p-6 dark:border-white/10"
-              >
-                <h2 className="mb-2 text-lg font-semibold">{f.title}</h2>
-                <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                  {f.body}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-      </main>
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          NBA
+          <span className="transition-transform group-hover:translate-x-0.5">→</span>
+        </Link>
 
-      <footer className="mx-auto w-full max-w-5xl px-6 py-8 text-sm text-zinc-500">
-        © 2026 Agent Zero
-      </footer>
-    </div>
+        <div className="relative mt-16 w-full max-w-xl">
+          <div
+            aria-hidden
+            className="absolute -inset-4 -z-10 rounded-[2.5rem] bg-emerald-500/20 blur-3xl"
+          />
+          <Image
+            src={hero}
+            alt="agent/zero — sports betting in a stadium suite"
+            placeholder="blur"
+            sizes="(min-width: 640px) 576px, 100vw"
+            priority
+            className="rounded-3xl border border-black/10 shadow-2xl dark:border-white/10"
+          />
+        </div>
+      </div>
+    </main>
   );
 }

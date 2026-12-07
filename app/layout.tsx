@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Link from "next/link";
+import { Suspense } from "react";
+import { NavTabs, SiteNav } from "./site-nav";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,8 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Agent Zero",
-  description: "An AI agent that starts from zero and gets things done.",
+  title: "agent/zero",
+  description: "agent/zero",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -23,7 +26,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col bg-zinc-50 dark:bg-black">
+        <header className="sticky top-0 z-20 border-b border-black/5 bg-white/70 backdrop-blur-md dark:border-white/10 dark:bg-black/60">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+            <Link href="/" className="font-mono text-lg font-semibold tracking-tight">
+              agent<span className="text-emerald-500">/</span>zero
+            </Link>
+            <Suspense fallback={<NavTabs />}>
+              <SiteNav />
+            </Suspense>
+          </div>
+        </header>
+        {children}
+      </body>
     </html>
   );
 }
