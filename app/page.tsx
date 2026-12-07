@@ -27,14 +27,24 @@ export default function Home() {
           </span>
         </h1>
 
-        <Link
-          href="/nba"
-          className="group mt-12 inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 py-2.5 text-sm font-medium backdrop-blur transition-colors hover:border-emerald-500/50 dark:border-white/15 dark:bg-white/5"
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          NBA
-          <span className="transition-transform group-hover:translate-x-0.5">→</span>
-        </Link>
+        <div className="mt-12 flex flex-wrap justify-center gap-3">
+          {[
+            { href: "/nba", label: "NBA" },
+            { href: "/nfl", label: "NFL" },
+          ].map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              className="group inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 py-2.5 text-sm font-medium backdrop-blur transition-colors hover:border-emerald-500/50 dark:border-white/15 dark:bg-white/5"
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              {l.label}
+              <span className="transition-transform group-hover:translate-x-0.5">
+                →
+              </span>
+            </Link>
+          ))}
+        </div>
 
         <div className="relative mt-16 w-full max-w-xl">
           <div
