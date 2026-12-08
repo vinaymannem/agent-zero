@@ -8,6 +8,7 @@ import {
   type League,
   type Leg,
 } from "@/lib/parlay-math";
+import type { Confidence, ConfidenceTier } from "@/lib/projection";
 import { eloHomeWinProb, type GameElo } from "@/lib/nba-elo";
 import { PickCell } from "@/app/parlay/pick-cell";
 import { LocalTime } from "./local-time";
@@ -34,6 +35,7 @@ export function GameCard({
   league,
   model,
   elo,
+  confidence,
 }: {
   game: Game;
   href?: string;
@@ -41,6 +43,7 @@ export function GameCard({
   league?: League;
   model?: GameModel;
   elo?: GameElo;
+  confidence?: Confidence;
 }) {
   const { home, away, odds, state } = game;
   const showScore = state !== "pre";
@@ -125,10 +128,18 @@ export function GameCard({
 
   return (
     <article
-      className={`relative block surface-3d rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950 ${
-        href ? "tilt-3d hover:border-emerald-500/40" : ""
-      }`}
+      className={`relative block surface-3d rounded-2xl border bg-white p-5 dark:bg-zinc-950 ${
+        confidence
+          ? OUTLINE[confidence.tier]
+          : "border-black/5 dark:border-white/10"
+      } ${href ? "tilt-3d hover:border-emerald-500/40" : ""}`}
     >
+      {confidence && (
+        <ConfidenceTag
+          confidence={confidence}
+          team={confidence.side === "home" ? home.abbr : away.abbr}
+        />
+      )}
       {/* Stretched link: the whole card opens the game, except the line buttons above it. */}
       {href && (
         <Link
@@ -279,6 +290,53 @@ function EloRow(props: {
         {(props.p * 100).toFixed(0)}%
       </span>
     </>
+  );
+}
+
+/** Green outline that gets stronger with confidence. */
+const OUTLINE: Record<ConfidenceTier, string> = {
+  medium: "border-emerald-500/40 outline outline-1 outline-emerald-500/25",
+  high: "border-emerald-500/70 outline outline-2 outline-emerald-500/40",
+  max: "border-emerald-400 outline outline-[3px] outline-emerald-400/60 drop-shadow-[0_0_18px_rgb(52_211_153/0.4)]",
+};
+
+const TAG: Record<
+  ConfidenceTier,
+  { emoji: string; label: string; cls: string }
+> = {
+  medium: {
+    emoji: "💪",
+    label: "Medium",
+    cls: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+  },
+  high: {
+    emoji: "🔥",
+    label: "High",
+    cls: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200",
+  },
+  max: { emoji: "📈", label: "Max", cls: "bg-emerald-500 text-white" },
+};
+
+/** Top-right tag: confidence tier, the side it backs, and how many signals agree. */
+function ConfidenceTag({
+  confidence,
+  team,
+}: {
+  confidence: Confidence;
+  team: string;
+}) {
+  const t = TAG[confidence.tier];
+  const detail = confidence.votes
+    .map((v) => `${v.signal}: ${v.side ?? "–"}`)
+    .join(", ");
+  return (
+    <span
+      aria-label={`${t.label} confidence in ${team}: ${confidence.agree} of 5 signals agree (${detail})`}
+      className={`pointer-events-none absolute -top-3 right-4 z-10 inline-flex items-center gap-1 rounded-full border border-emerald-500/40 px-2.5 py-0.5 text-xs font-semibold shadow-md backdrop-blur ${t.cls}`}
+    >
+      <span aria-hidden>{t.emoji}</span>
+      {t.label} · {team} · {confidence.agree}/5
+    </span>
   );
 }
 

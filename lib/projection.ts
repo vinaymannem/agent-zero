@@ -135,6 +135,112 @@ export async function finalProjection(
 }
 
 // ---------------------------------------------------------------------------
+// Confidence: how many independent signals agree on the same winner
+// ---------------------------------------------------------------------------
+
+export type Side = "home" | "away";
+export type ConfidenceTier = "medium" | "high" | "max";
+export type Confidence = {
+  side: Side;
+  /** Signals backing `side`. */
+  agree: number;
+  /** Signals that voted at all (the rest abstained: missing data or too close to call). */
+  voted: number;
+  tier: ConfidenceTier;
+  /** Each signal's vote (null = abstained). */
+  votes: { signal: string; side: Side | null }[];
+};
+
+/** Starters head to head: whoever wins more of the five position matchups (projected PPG). */
+export async function starterVote(
+  game: GameDetail,
+  period: Period = "full",
+): Promise<Side | null> {
+  const ppg = (team: TeamDetail, opp: TeamDetail, i: number) => {
+    const id = team.lineup[i]?.playerId;
+    return id
+      ? starterPeriodPpg(team, id, opp, period).catch(() => null)
+      : Promise.resolve(null);
+  };
+  const results = await Promise.all(
+    game.away.lineup.map(async (_, i) => {
+      const [a, h] = await Promise.all([
+        ppg(game.away, game.home, i),
+        ppg(game.home, game.away, i),
+      ]);
+      return a === null || h === null ? null : h - a;
+    }),
+  );
+  const known = results.filter((d): d is number => d !== null);
+  if (known.length < 3) return null;
+  const homeWins = known.filter((d) => d > 0).length;
+  const awayWins = known.filter((d) => d < 0).length;
+  return homeWins === awayWins ? null : homeWins > awayWins ? "home" : "away";
+}
+
+/**
+ * Five signals vote for a winner: Elo (blended win chance), lineup projection,
+ * frontcourt matchup, backcourt matchup, and starters-by-position. The side most
+ * signals back wins; 3 agreeing = medium, 4 = high, all 5 = max. A tie, or fewer
+ * than 3 agreeing, gets no rating.
+ */
+export function confidence(
+  proj: FinalProjection,
+  starters: Side | null,
+  eloHomeProb: number | undefined,
+): Confidence | null {
+  const POINTS_EDGE = 0.5; // closer than this abstains
+  const ELO_EDGE = 0.02;
+  const byPoints = (home: number, away: number): Side | null =>
+    Math.abs(home - away) < POINTS_EDGE ? null : home > away ? "home" : "away";
+  const lineupOk =
+    proj.lineup &&
+    proj.lineup.away.missing === 0 &&
+    proj.lineup.home.missing === 0;
+  const votes: Confidence["votes"] = [
+    {
+      signal: "Elo",
+      side:
+        eloHomeProb === undefined || Math.abs(eloHomeProb - 0.5) < ELO_EDGE
+          ? null
+          : eloHomeProb > 0.5
+            ? "home"
+            : "away",
+    },
+    {
+      signal: "Lineup",
+      side: lineupOk
+        ? byPoints(proj.lineup!.home.total, proj.lineup!.away.total)
+        : null,
+    },
+    {
+      signal: "Frontcourt",
+      side: proj.court
+        ? byPoints(proj.court.home.front, proj.court.away.front)
+        : null,
+    },
+    {
+      signal: "Backcourt",
+      side: proj.court
+        ? byPoints(proj.court.home.back, proj.court.away.back)
+        : null,
+    },
+    { signal: "Starters", side: starters },
+  ];
+  const home = votes.filter((v) => v.side === "home").length;
+  const away = votes.filter((v) => v.side === "away").length;
+  const agree = Math.max(home, away);
+  if (home === away || agree < 3) return null;
+  return {
+    side: home > away ? "home" : "away",
+    agree,
+    voted: home + away,
+    tier: agree >= 5 ? "max" : agree === 4 ? "high" : "medium",
+    votes,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Betting value
 // ---------------------------------------------------------------------------
 
@@ -148,7 +254,11 @@ export const MARGIN_SD = 12;
 export const TOTAL_SD = 17;
 
 /** Share of a full game each period covers. */
-const PERIOD_FRACTION: Record<Period, number> = { full: 1, "1h": 0.5, "1q": 0.25 };
+const PERIOD_FRACTION: Record<Period, number> = {
+  full: 1,
+  "1h": 0.5,
+  "1q": 0.25,
+};
 
 /**
  * Spread of results for a period. Scoring is roughly a sum of independent
