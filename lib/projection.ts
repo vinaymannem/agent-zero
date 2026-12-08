@@ -3,6 +3,7 @@ import {
   getBenchPpg,
   getCourtSplits,
   getPeriodShare,
+  getQuarterSplits,
   getPlayerScoring,
   type GameDetail,
   type GameLines,
@@ -132,6 +133,58 @@ export async function finalProjection(
   const avg = (k: "away" | "home") =>
     models.reduce((n, m) => n + m[k], 0) / models.length;
   return { away: avg("away"), home: avg("home"), lineup, court, sources };
+}
+
+// ---------------------------------------------------------------------------
+// Game flow: projected points per quarter for each team
+// ---------------------------------------------------------------------------
+
+export type GameFlow = {
+  /** Projected points in Q1..Q4. */
+  away: number[];
+  home: number[];
+  /** Quarter index (0-3) where each team's edge over its opponent is largest. */
+  awayPeak: number;
+  homePeak: number;
+  /** Games of play-by-play behind each team's shape. */
+  games: { away: number; home: number };
+};
+
+/**
+ * Each quarter's expected points = mean of what the offense scores and the
+ * opposing defense allows in that quarter (this season's play-by-play). When
+ * the final projection is known, each team's quarters are rescaled to sum to it
+ * so the flow matches the headline score.
+ */
+export async function gameFlow(
+  away: TeamDetail,
+  home: TeamDetail,
+  finalScore?: { away: number; home: number },
+): Promise<GameFlow | null> {
+  const [a, h] = await Promise.all([
+    getQuarterSplits(away.id),
+    getQuarterSplits(home.id),
+  ]);
+  if (!a.games || !h.games) return null;
+  const shape = (off: typeof a, def: typeof a, target?: number) => {
+    const q = off.scored.map((v, i) => (v + def.allowed[i]) / 2);
+    const sum = q.reduce((x, y) => x + y, 0);
+    return target && sum ? q.map((v) => (v * target) / sum) : q;
+  };
+  const awayQ = shape(a, h, finalScore?.away);
+  const homeQ = shape(h, a, finalScore?.home);
+  const peak = (mine: number[], theirs: number[]) =>
+    mine.reduce(
+      (best, v, i) => (v - theirs[i] > mine[best] - theirs[best] ? i : best),
+      0,
+    );
+  return {
+    away: awayQ,
+    home: homeQ,
+    awayPeak: peak(awayQ, homeQ),
+    homePeak: peak(homeQ, awayQ),
+    games: { away: a.games, home: h.games },
+  };
 }
 
 // ---------------------------------------------------------------------------

@@ -14,6 +14,7 @@ import {
   type MarketValue,
   type Pick,
 } from "@/lib/projection";
+import { GameFlowTracker } from "./game-flow";
 import {
   LoadError,
   PredictionBox,
@@ -87,6 +88,14 @@ async function Value({
         </PredictionBox>
       </section>
 
+      <Suspense
+        fallback={
+          <div className="mt-8 h-80 animate-pulse rounded-2xl bg-black/5 dark:bg-white/10" />
+        }
+      >
+        <GameFlowTracker game={game} proj={proj} />
+      </Suspense>
+
       <section className="mt-8">
         <div className="mb-4 flex items-baseline justify-between">
           <h2 className="text-lg font-semibold tracking-tight">Bet value</h2>
@@ -101,7 +110,11 @@ async function Value({
         <p className="mt-4 text-xs leading-5 text-zinc-500">
           Probabilities assume results land within a normal spread of ±
           {sd.margin.toFixed(1)} pts on the margin and ±{sd.total.toFixed(1)} on
-          the total{period === "full" ? "" : " (full-game spread scaled by √ of game length)"}.
+          the total
+          {period === "full"
+            ? ""
+            : " (full-game spread scaled by √ of game length)"}
+          .
           {period !== "full" &&
             " A tied period pushes the moneyline, so its model % excludes ties."}
           &ldquo;Value&rdquo; means expected profit of at least{" "}

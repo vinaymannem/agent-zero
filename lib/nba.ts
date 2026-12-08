@@ -644,9 +644,7 @@ async function getBoxScore(
         return {
           id,
           pts: Number(a.stats?.[ptsIdx]) || 0,
-          byPeriod: scoring
-            ? ((id && scoring[id]) || [0, 0, 0, 0])
-            : undefined,
+          byPeriod: scoring ? (id && scoring[id]) || [0, 0, 0, 0] : undefined,
           pos: a.athlete?.position?.abbreviation,
           starter: !!a.starter,
         };
@@ -778,6 +776,43 @@ export async function getCourtSplits(
 }
 
 // ---------------------------------------------------------------------------
+// Quarter-by-quarter scoring (game flow)
+// ---------------------------------------------------------------------------
+
+export type QuarterSplits = {
+  /** Games with play-by-play that fed the averages. */
+  games: number;
+  /** Average points this team scores in Q1..Q4 (overtime excluded). */
+  scored: number[];
+  /** Average points opponents score against this team in Q1..Q4. */
+  allowed: number[];
+};
+
+export async function getQuarterSplits(teamId: string): Promise<QuarterSplits> {
+  "use cache";
+  cacheLife("hours");
+  const games = await getCompletedGames(teamId);
+  const boxes = await Promise.all(games.map((g) => getBoxScore(g.id)));
+  const scored = [0, 0, 0, 0];
+  const allowed = [0, 0, 0, 0];
+  let n = 0;
+  for (const box of boxes) {
+    const mine = box[teamId];
+    const oppId = Object.keys(box).find((id) => id !== teamId);
+    const theirs = oppId ? box[oppId] : undefined;
+    if (!mine || !theirs) continue;
+    if ([...mine, ...theirs].some((p) => !p.byPeriod)) continue;
+    n++;
+    for (let q = 0; q < 4; q++) {
+      for (const p of mine) scored[q] += p.byPeriod![q] ?? 0;
+      for (const p of theirs) allowed[q] += p.byPeriod![q] ?? 0;
+    }
+  }
+  const avg = (x: number[]) => x.map((v) => (n ? v / n : 0));
+  return { games: n, scored: avg(scored), allowed: avg(allowed) };
+}
+
+// ---------------------------------------------------------------------------
 // Period scoring shares (what fraction of a player's points come in 1Q / 1H)
 // ---------------------------------------------------------------------------
 
@@ -813,7 +848,11 @@ async function getPeriodShares(teamId: string): Promise<PeriodShares> {
 /** Points of evidence the league-wide starter share is worth when shrinking a player's own share. */
 const SHARE_PRIOR_PTS = 60;
 /** Typical starter share if the team has no play-by-play at all. */
-const DEFAULT_SHARE: Record<Period, number> = { full: 1, "1q": 0.27, "1h": 0.52 };
+const DEFAULT_SHARE: Record<Period, number> = {
+  full: 1,
+  "1q": 0.27,
+  "1h": 0.52,
+};
 
 /**
  * Fraction of a player's points that come in the period, from this season's
