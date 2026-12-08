@@ -8,6 +8,7 @@ import {
   valueAnalysis,
 } from "@/lib/projection";
 import type { GameModel } from "@/lib/parlay-math";
+import { gameElo, getEloTeams, type GameElo } from "@/lib/nba-elo";
 import { GameCard, type BetHighlights } from "./game-card";
 import { NbaTabs } from "./nba-tabs";
 
@@ -25,6 +26,7 @@ export default function NbaPage() {
 async function TodaysGames() {
   await connection(); // "today" must be computed per request, not at build time
   const date = todayET();
+  const eloTeams = await getEloTeams();
 
   let games;
   try {
@@ -68,10 +70,18 @@ async function TodaysGames() {
             <Suspense
               key={g.id}
               fallback={
-                <GameCard game={g} href={`/nba/${g.id}`} league="NBA" />
+                <GameCard
+                  game={g}
+                  href={`/nba/${g.id}`}
+                  league="NBA"
+                  elo={gameElo(eloTeams, g.home.abbr, g.away.abbr)}
+                />
               }
             >
-              <RatedGameCard game={g} />
+              <RatedGameCard
+                game={g}
+                elo={gameElo(eloTeams, g.home.abbr, g.away.abbr)}
+              />
             </Suspense>
           ))}
         </div>
@@ -80,7 +90,7 @@ async function TodaysGames() {
   );
 }
 
-async function RatedGameCard({ game }: { game: Game }) {
+async function RatedGameCard({ game, elo }: { game: Game; elo?: GameElo }) {
   const { highlights, model } = await rate(game);
   return (
     <GameCard
@@ -89,6 +99,7 @@ async function RatedGameCard({ game }: { game: Game }) {
       league="NBA"
       highlights={highlights}
       model={model}
+      elo={elo}
     />
   );
 }

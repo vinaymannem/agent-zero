@@ -8,6 +8,7 @@ import {
   type League,
   type Leg,
 } from "@/lib/parlay-math";
+import { eloHomeWinProb, type GameElo } from "@/lib/nba-elo";
 import { PickCell } from "@/app/parlay/pick-cell";
 import { LocalTime } from "./local-time";
 
@@ -32,12 +33,14 @@ export function GameCard({
   highlights = {},
   league,
   model,
+  elo,
 }: {
   game: Game;
   href?: string;
   highlights?: BetHighlights;
   league?: League;
   model?: GameModel;
+  elo?: GameElo;
 }) {
   const { home, away, odds, state } = game;
   const showScore = state !== "pre";
@@ -122,8 +125,8 @@ export function GameCard({
 
   return (
     <article
-      className={`relative block rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950 ${
-        href ? "transition-colors hover:border-emerald-500/40" : ""
+      className={`relative block surface-3d rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950 ${
+        href ? "tilt-3d hover:border-emerald-500/40" : ""
       }`}
     >
       {/* Stretched link: the whole card opens the game, except the line buttons above it. */}
@@ -192,12 +195,90 @@ export function GameCard({
           />
         </div>
 
+        {elo && <EloStrip game={game} elo={elo} />}
+
         <div className="mt-4 flex justify-between text-xs text-zinc-500">
           <span className="truncate">{game.venue}</span>
           {odds && <span className="pl-4">Lines: {odds.provider}</span>}
         </div>
       </div>
     </article>
+  );
+}
+
+/** Away/home Elo side by side: venue (away rating vs home rating), frontcourt, backcourt, win chance. */
+function EloStrip({ game, elo }: { game: Game; elo: GameElo }) {
+  const pHome = eloHomeWinProb(elo);
+  const cols = [
+    { label: "Venue", a: elo.away.away_elo, h: elo.home.home_elo },
+    { label: "Front", a: elo.away.front_elo, h: elo.home.front_elo },
+    { label: "Back", a: elo.away.back_elo, h: elo.home.back_elo },
+  ];
+  const rows = [
+    {
+      abbr: game.away.abbr,
+      vals: cols.map((c) => c.a),
+      p: 1 - pHome,
+      other: cols.map((c) => c.h),
+    },
+    {
+      abbr: game.home.abbr,
+      vals: cols.map((c) => c.h),
+      p: pHome,
+      other: cols.map((c) => c.a),
+    },
+  ];
+  return (
+    <div className="mt-4 rounded-xl bg-black/[.03] px-3 py-2.5 text-xs dark:bg-white/[.04]">
+      <div className="grid grid-cols-[1fr_repeat(4,3.5rem)] items-center gap-y-1">
+        <span className="uppercase tracking-wide text-zinc-500">Elo</span>
+        {[...cols.map((c) => c.label), "Win %"].map((l) => (
+          <span
+            key={l}
+            className="text-right uppercase tracking-wide text-zinc-500"
+          >
+            {l}
+          </span>
+        ))}
+        {rows.map((r) => (
+          <EloRow key={r.abbr} {...r} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EloRow(props: {
+  abbr: string;
+  vals: number[];
+  other: number[];
+  p: number;
+}) {
+  return (
+    <>
+      <span className="font-medium">{props.abbr}</span>
+      {props.vals.map((v, i) => (
+        <span
+          key={i}
+          className={`text-right font-mono tabular-nums ${
+            v > props.other[i]
+              ? "font-semibold text-emerald-600 dark:text-emerald-400"
+              : "text-zinc-500"
+          }`}
+        >
+          {Math.round(v)}
+        </span>
+      ))}
+      <span
+        className={`text-right font-mono tabular-nums ${
+          props.p >= 0.5
+            ? "font-semibold text-emerald-600 dark:text-emerald-400"
+            : "text-zinc-500"
+        }`}
+      >
+        {(props.p * 100).toFixed(0)}%
+      </span>
+    </>
   );
 }
 

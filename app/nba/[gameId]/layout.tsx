@@ -30,7 +30,7 @@ async function GameHeader({ params }: { params: Promise<{ gameId: string }> }) {
   if (!game) return null; // the tab content shows the error
   const showScore = game.state !== "pre";
   return (
-    <header className="mt-6 rounded-2xl border border-black/5 bg-white p-6 dark:border-white/10 dark:bg-zinc-950">
+    <header className="mt-6 surface-3d rounded-2xl border border-black/5 bg-white p-6 dark:border-white/10 dark:bg-zinc-950">
       <div className="mb-4 text-center text-xs text-zinc-500">
         {game.state === "pre" ? (
           <LocalTime iso={game.startTime} />

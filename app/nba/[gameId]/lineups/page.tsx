@@ -97,7 +97,7 @@ function LineupCard({
 }) {
   const ppg = period === "full" ? "PPG" : `${period.toUpperCase()} PPG`;
   return (
-    <div className="rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950">
+    <div className="surface-3d rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950">
       <div className="flex items-start justify-between">
         <TeamLabel team={team} />
         <div className="flex gap-3 text-right text-[10px] uppercase leading-tight tracking-wide text-zinc-500">
@@ -305,7 +305,7 @@ async function PlayerPpg({
 
 function InjuryCard({ team }: { team: TeamDetail }) {
   return (
-    <div className="rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950">
+    <div className="surface-3d rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950">
       <TeamLabel team={team} />
       {team.injuries.length === 0 ? (
         <p className="py-3 text-sm text-zinc-500">No reported injuries.</p>

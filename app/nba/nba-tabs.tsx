@@ -3,6 +3,7 @@ import { TabLinks } from "@/app/tab-links";
 
 const tabs = [
   { href: "/nba", label: "Today's games" },
+  { href: "/nba/elo", label: "Elo ratings" },
   { href: "/nba/bets", label: "Bet tracker" },
 ];
 

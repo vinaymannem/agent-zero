@@ -34,7 +34,7 @@ export default function NflGamePage({ params }: PageProps<"/nfl/[gameId]">) {
 }
 
 const card =
-  "rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950";
+  "surface-3d rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950";
 const epa = (x: number | null) =>
   x === null ? "—" : (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(3);
 

@@ -1,0 +1,35 @@
+name: Refresh NBA Elo
+
+on:
+  schedule:
+    - cron: "0 10 * * *" # daily, after the previous night's games are final
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nba-elo
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Update Elo ratings
+        run: python nba_model/nba_elo.py
+      - name: Commit changes
+        run: |
+          if git diff --quiet -- data/nba_elo.json; then
+            echo "No changes"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/nba_elo.json
+          git commit -m "Refresh NBA Elo ratings"
+          git push

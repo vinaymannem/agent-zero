@@ -161,7 +161,7 @@ function ValueTable({
 }) {
   if (!lines) {
     return (
-      <p className="rounded-2xl border border-black/5 bg-white p-5 text-sm text-zinc-500 dark:border-white/10 dark:bg-zinc-950">
+      <p className="surface-3d rounded-2xl border border-black/5 bg-white p-5 text-sm text-zinc-500 dark:border-white/10 dark:bg-zinc-950">
         No sportsbook {period === "full" ? "" : `${periodLong(period)} `}lines
         posted for this game yet.
       </p>
@@ -169,7 +169,7 @@ function ValueTable({
   }
   const rows = valueAnalysis(game, proj, lines, period);
   return (
-    <div className="overflow-x-auto rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-zinc-950">
+    <div className="overflow-x-auto surface-3d rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-zinc-950">
       <table className="w-full min-w-[640px] text-sm">
         <thead className="border-b border-black/5 text-[10px] uppercase tracking-wide text-zinc-500 dark:border-white/10">
           <tr className="text-right">

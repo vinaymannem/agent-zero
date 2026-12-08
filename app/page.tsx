@@ -18,7 +18,7 @@ export default function Home() {
       />
 
       <div className="flex flex-col items-center py-20 text-center sm:py-24">
-        <h1 className="font-mono text-6xl font-semibold tracking-tighter sm:text-8xl md:text-9xl">
+        <h1 className="font-mono text-6xl font-semibold tracking-tighter drop-shadow-[0_6px_0_rgb(0_0_0/0.10)] sm:text-8xl md:text-9xl dark:drop-shadow-[0_6px_0_rgb(16_185_129/0.25)]">
           <span className="bg-gradient-to-b from-zinc-900 to-zinc-500 bg-clip-text text-transparent dark:from-white dark:to-zinc-500">
             agent
           </span>
@@ -36,7 +36,7 @@ export default function Home() {
             <Link
               key={l.href}
               href={l.href}
-              className="group inline-flex items-center gap-2 rounded-full border border-black/10 bg-white/60 px-5 py-2.5 text-sm font-medium backdrop-blur transition-colors hover:border-emerald-500/50 dark:border-white/15 dark:bg-white/5"
+              className="btn-3d group inline-flex items-center gap-2 rounded-full border border-black/10 px-6 py-3 text-sm font-medium dark:border-white/15"
             >
               <l.Icon className="h-4 w-4 text-emerald-500" />
               {l.label}
@@ -47,7 +47,7 @@ export default function Home() {
           ))}
         </div>
 
-        <div className="relative mt-16 w-full max-w-xl">
+        <div className="relative mt-16 w-full max-w-xl [perspective:1400px]">
           <div
             aria-hidden
             className="absolute -inset-4 -z-10 rounded-[2.5rem] bg-emerald-500/20 blur-3xl"
@@ -58,7 +58,7 @@ export default function Home() {
             placeholder="blur"
             sizes="(min-width: 640px) 576px, 100vw"
             priority
-            className="rounded-3xl border border-black/10 shadow-2xl dark:border-white/10"
+            className="rounded-3xl border border-black/10 shadow-[0_30px_60px_-12px_rgb(0_0_0/0.35),0_18px_36px_-18px_rgb(16_185_129/0.4)] transition-transform duration-500 [transform:rotateX(8deg)_rotateY(-10deg)] hover:[transform:rotateX(0)_rotateY(0)_scale(1.02)] motion-reduce:transform-none dark:border-white/10"
           />
         </div>
       </div>

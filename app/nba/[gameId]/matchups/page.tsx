@@ -82,7 +82,7 @@ async function Matchups({
               ` · scaled to each player's ${period.toUpperCase()} scoring share`}
           </span>
         </div>
-        <div className="overflow-hidden rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-zinc-950">
+        <div className="overflow-hidden surface-3d rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-zinc-950">
           <div className="grid grid-cols-[1fr_3rem_1fr] items-center gap-4 border-b border-black/5 px-5 py-3 text-xs dark:border-white/10">
             <TeamHead team={away} period={period} />
             <span />
@@ -168,7 +168,7 @@ async function CourtMatchups({
         {courts.map(({ court, label, positions }) => (
           <div
             key={court}
-            className="rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950"
+            className="surface-3d rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950"
           >
             <div className="mb-3 flex items-baseline justify-between">
               <h3 className="font-semibold">{label}</h3>

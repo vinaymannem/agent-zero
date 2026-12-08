@@ -18,7 +18,7 @@ export function SiteNav() {
 /** Same tabs with nothing highlighted — the Suspense fallback for dynamic routes. */
 export function NavTabs({ pathname }: { pathname?: string }) {
   return (
-    <nav className="flex gap-1 rounded-full border border-black/5 bg-black/[.03] p-1 text-sm dark:border-white/10 dark:bg-white/[.04]">
+    <nav className="flex gap-1 rounded-full border border-black/5 bg-black/[.03] p-1 text-sm shadow-inner dark:border-white/10 dark:bg-white/[.04]">
       {tabs.map((t) => {
         const active =
           pathname !== undefined &&
@@ -31,7 +31,7 @@ export function NavTabs({ pathname }: { pathname?: string }) {
             aria-current={active ? "page" : undefined}
             className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 transition-colors ${
               active
-                ? "bg-white font-medium shadow-sm dark:bg-white/10"
+                ? "bg-white font-medium shadow-[0_2px_0_rgb(0_0_0/0.1),0_6px_12px_rgb(0_0_0/0.1)] dark:bg-white/10"
                 : "text-zinc-500 hover:text-foreground"
             }`}
           >
