@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { ViewTransition } from "react";
 import Link from "next/link";
 import type { Game, Team } from "@/lib/nba";
 import {
@@ -127,93 +128,97 @@ export function GameCard({
   };
 
   return (
-    <article
-      className={`relative block surface-3d rounded-2xl border bg-white p-5 dark:bg-zinc-950 ${
-        confidence
-          ? OUTLINE[confidence.tier]
-          : "border-black/5 dark:border-white/10"
-      } ${href ? "tilt-3d hover:border-emerald-500/40" : ""}`}
-    >
-      {confidence && (
-        <ConfidenceTag
-          confidence={confidence}
-          team={confidence.side === "home" ? home.abbr : away.abbr}
-        />
-      )}
-      {/* Stretched link: the whole card opens the game, except the line buttons above it. */}
-      {href && (
-        <Link
-          href={href}
-          className="absolute inset-0 rounded-2xl"
-          aria-label={`${matchup} details`}
-        />
-      )}
-      <div className="pointer-events-none relative">
-        <div className="mb-4 flex items-center justify-between text-xs">
-          <Status game={game} />
-          <span className="truncate pl-4 text-zinc-500">
-            {game.broadcasts.slice(0, 2).join(" · ")}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-4 gap-y-3 text-sm">
-          <span className="text-xs uppercase tracking-wide text-zinc-500">
-            Team
-          </span>
-          <span className="w-16 text-right text-xs uppercase tracking-wide text-zinc-500">
-            Spread
-          </span>
-          <span className="w-16 text-right text-xs uppercase tracking-wide text-zinc-500">
-            Total
-          </span>
-          <span className="w-16 text-right text-xs uppercase tracking-wide text-zinc-500">
-            ML
-          </span>
-
-          <TeamRow
-            team={away}
-            showScore={showScore}
-            winning={showScore && (away.score ?? 0) > (home.score ?? 0)}
-            spread={odds?.spread?.away}
-            spreadOdds={odds?.spread?.awayOdds}
-            total={total ? `o${total}` : undefined}
-            totalOdds={odds?.total?.overOdds}
-            ml={odds?.moneyline?.away}
-            hl={{
-              spread: pick(hs, "away"),
-              total: pick(ht, "over"),
-              ml: pick(hm, "away"),
-            }}
-            legs={legs.away}
-            model={model}
+    <ViewTransition name={`game-${game.id}`} share="morph" default="none">
+      <article
+        className={`relative block surface-3d rounded-2xl border bg-white p-5 dark:bg-zinc-950 ${
+          confidence
+            ? OUTLINE[confidence.tier]
+            : "border-black/5 dark:border-white/10"
+        } ${href ? "tilt-3d hover:border-emerald-500/40" : ""}`}
+      >
+        {confidence && (
+          <ConfidenceTag
+            confidence={confidence}
+            team={confidence.side === "home" ? home.abbr : away.abbr}
           />
-          <TeamRow
-            team={home}
-            showScore={showScore}
-            winning={showScore && (home.score ?? 0) > (away.score ?? 0)}
-            spread={odds?.spread?.home}
-            spreadOdds={odds?.spread?.homeOdds}
-            total={total ? `u${total}` : undefined}
-            totalOdds={odds?.total?.underOdds}
-            ml={odds?.moneyline?.home}
-            hl={{
-              spread: pick(hs, "home"),
-              total: pick(ht, "under"),
-              ml: pick(hm, "home"),
-            }}
-            legs={legs.home}
-            model={model}
+        )}
+        {/* Stretched link: the whole card opens the game, except the line buttons above it. */}
+        {href && (
+          <Link
+            href={href}
+            className="absolute inset-0 rounded-2xl"
+            aria-label={`${matchup} details`}
           />
-        </div>
+        )}
+        <div className="pointer-events-none relative">
+          <div className="mb-4 flex items-center justify-between text-xs">
+            <Status game={game} />
+            <span className="truncate pl-4 text-zinc-500">
+              {game.broadcasts.slice(0, 2).join(" · ")}
+            </span>
+          </div>
 
-        {elo && <EloStrip game={game} elo={elo} />}
+          <div className="grid grid-cols-[1fr_auto_auto_auto] items-center gap-x-4 gap-y-3 text-sm">
+            <span className="text-xs uppercase tracking-wide text-zinc-500">
+              Team
+            </span>
+            <span className="w-16 text-right text-xs uppercase tracking-wide text-zinc-500">
+              Spread
+            </span>
+            <span className="w-16 text-right text-xs uppercase tracking-wide text-zinc-500">
+              Total
+            </span>
+            <span className="w-16 text-right text-xs uppercase tracking-wide text-zinc-500">
+              ML
+            </span>
 
-        <div className="mt-4 flex justify-between text-xs text-zinc-500">
-          <span className="truncate">{game.venue}</span>
-          {odds && <span className="pl-4">Lines: {odds.provider}</span>}
+            <TeamRow
+              gameId={game.id}
+              team={away}
+              showScore={showScore}
+              winning={showScore && (away.score ?? 0) > (home.score ?? 0)}
+              spread={odds?.spread?.away}
+              spreadOdds={odds?.spread?.awayOdds}
+              total={total ? `o${total}` : undefined}
+              totalOdds={odds?.total?.overOdds}
+              ml={odds?.moneyline?.away}
+              hl={{
+                spread: pick(hs, "away"),
+                total: pick(ht, "over"),
+                ml: pick(hm, "away"),
+              }}
+              legs={legs.away}
+              model={model}
+            />
+            <TeamRow
+              gameId={game.id}
+              team={home}
+              showScore={showScore}
+              winning={showScore && (home.score ?? 0) > (away.score ?? 0)}
+              spread={odds?.spread?.home}
+              spreadOdds={odds?.spread?.homeOdds}
+              total={total ? `u${total}` : undefined}
+              totalOdds={odds?.total?.underOdds}
+              ml={odds?.moneyline?.home}
+              hl={{
+                spread: pick(hs, "home"),
+                total: pick(ht, "under"),
+                ml: pick(hm, "home"),
+              }}
+              legs={legs.home}
+              model={model}
+            />
+          </div>
+
+          {elo && <EloStrip game={game} elo={elo} />}
+
+          <div className="mt-4 flex justify-between text-xs text-zinc-500">
+            <span className="truncate">{game.venue}</span>
+            {odds && <span className="pl-4">Lines: {odds.provider}</span>}
+          </div>
         </div>
-      </div>
-    </article>
+      </article>
+    </ViewTransition>
   );
 }
 
@@ -360,6 +365,7 @@ function Status({ game }: { game: Game }) {
 }
 
 function TeamRow(props: {
+  gameId: string;
   team: Team;
   showScore: boolean;
   winning: boolean;
@@ -377,13 +383,19 @@ function TeamRow(props: {
     <>
       <div className="flex min-w-0 items-center gap-3">
         {team.logo ? (
-          <Image
-            src={team.logo}
-            alt=""
-            width={32}
-            height={32}
-            className="h-8 w-8"
-          />
+          <ViewTransition
+            name={`logo-${props.gameId}-${team.abbr}`}
+            share="morph"
+            default="none"
+          >
+            <Image
+              src={team.logo}
+              alt=""
+              width={32}
+              height={32}
+              className="h-8 w-8"
+            />
+          </ViewTransition>
         ) : (
           <div className="h-8 w-8 rounded-full bg-black/5 dark:bg-white/10" />
         )}
