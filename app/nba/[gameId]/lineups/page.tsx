@@ -47,16 +47,16 @@ async function Lineups({
 
   return (
     <>
-      <section className="mt-6">
-        <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="text-lg font-semibold tracking-tight">
+      <section className="mt-4">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="text-base font-semibold tracking-tight">
             Projected starting lineups
           </h2>
           <span className="text-xs text-zinc-500">
             Depth chart adjusted for injuries
           </span>
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
           <LineupCard team={game.away} opponent={game.home} period={period} />
           <LineupCard team={game.home} opponent={game.away} period={period} />
         </div>
@@ -73,11 +73,11 @@ async function Lineups({
         </PredictionBox>
       </section>
 
-      <section className="mt-8">
-        <h2 className="mb-4 text-lg font-semibold tracking-tight">
+      <section className="mt-5">
+        <h2 className="mb-3 text-base font-semibold tracking-tight">
           Injury report
         </h2>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
           <InjuryCard team={game.away} />
           <InjuryCard team={game.home} />
         </div>
@@ -97,7 +97,7 @@ function LineupCard({
 }) {
   const ppg = period === "full" ? "PPG" : `${period.toUpperCase()} PPG`;
   return (
-    <div className="surface-3d rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950">
+    <div className="surface-3d rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-zinc-950">
       <div className="flex items-start justify-between">
         <TeamLabel team={team} />
         <div className="flex gap-3 text-right text-[10px] uppercase leading-tight tracking-wide text-zinc-500">
@@ -305,7 +305,7 @@ async function PlayerPpg({
 
 function InjuryCard({ team }: { team: TeamDetail }) {
   return (
-    <div className="surface-3d rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950">
+    <div className="surface-3d rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-zinc-950">
       <TeamLabel team={team} />
       {team.injuries.length === 0 ? (
         <p className="py-3 text-sm text-zinc-500">No reported injuries.</p>

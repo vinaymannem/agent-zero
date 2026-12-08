@@ -30,10 +30,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-zinc-50 dark:bg-black">
         <header className="sticky top-0 z-20 border-b border-black/5 bg-white/70 backdrop-blur-md dark:border-white/10 dark:bg-black/60">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2.5 sm:px-6">
             <Link
               href="/"
-              className="font-mono text-lg font-semibold tracking-tight"
+              className="font-mono text-base font-semibold tracking-tight"
             >
               agent<span className="text-emerald-500">/</span>zero
             </Link>

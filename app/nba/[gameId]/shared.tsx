@@ -43,7 +43,7 @@ export const periodLong = (p: Period) =>
 
 export function LoadError() {
   return (
-    <p className="mt-6 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-600 dark:text-red-400">
+    <p className="mt-4 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-600 dark:text-red-400">
       Couldn&apos;t load this game. Try refreshing in a minute.
     </p>
   );
@@ -117,7 +117,7 @@ export function Stat({
 
 export function CardsSkeleton() {
   return (
-    <div className="mt-6 grid gap-4 md:grid-cols-2">
+    <div className="mt-4 grid gap-3 md:grid-cols-2">
       <div className="h-72 animate-pulse rounded-2xl bg-black/5 dark:bg-white/10" />
       <div className="h-72 animate-pulse rounded-2xl bg-black/5 dark:bg-white/10" />
     </div>
@@ -149,7 +149,7 @@ export function ScorePrediction({
         />
       )}
       <span className="font-semibold">{team.abbr}</span>
-      <span className="font-mono text-2xl font-semibold tabular-nums">
+      <span className="font-mono text-xl font-semibold tabular-nums">
         {points.toFixed(1)}
       </span>
     </div>
@@ -194,7 +194,7 @@ export function PredictionBox({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5">
+    <div className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
       <div className="mb-3 text-xs uppercase tracking-wide text-zinc-500">
         {title}
       </div>

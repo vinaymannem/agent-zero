@@ -1,5 +1,6 @@
 import Image from "next/image";
-import type { GameDetail, TeamDetail } from "@/lib/nba";
+import type { GameDetail, Period, TeamDetail } from "@/lib/nba";
+import { PERIOD_QUARTERS } from "@/lib/period";
 import {
   gameFlow,
   type FinalProjection,
@@ -9,7 +10,7 @@ import {
 const AWAY = "#38bdf8"; // sky-400
 const HOME = "#10b981"; // emerald-500
 const W = 640;
-const H = 240;
+const H = 280;
 const PAD = { l: 40, r: 28, t: 28, b: 34 };
 /** Keeps the first/last points (and their labels) clear of the axis labels. */
 const INSET = 44;
@@ -18,14 +19,19 @@ const INSET = 44;
 export async function GameFlowTracker({
   game,
   proj,
+  period = "full",
 }: {
   game: GameDetail;
   proj: FinalProjection;
+  period?: Period;
 }) {
-  const flow = await gameFlow(game.away, game.home, {
-    away: proj.away,
-    home: proj.home,
-  }).catch(() => null);
+  const n = Math.min(4, PERIOD_QUARTERS[period]); // quarters shown
+  const flow = await gameFlow(
+    game.away,
+    game.home,
+    { away: proj.away, home: proj.home },
+    n,
+  ).catch(() => null);
   if (!flow) return null;
   const { away, home } = game;
 
@@ -34,20 +40,22 @@ export async function GameFlowTracker({
     qs.reduce<number[]>((acc, v) => [...acc, acc[acc.length - 1] + v], [0]);
   const cumAway = cum(flow.away);
   const cumHome = cum(flow.home);
-  const STEPS = 4; // tip-off + 4 quarters = 5 points
-  const hi = Math.ceil(Math.max(...cumAway, ...cumHome) / 20) * 20;
+  const STEPS = n; // tip-off + n quarters
+  const peakTotal = Math.max(...cumAway, ...cumHome);
+  const step = peakTotal <= 45 ? 10 : 20;
+  const hi = Math.ceil(peakTotal / step) * step;
   const x = (i: number) =>
     PAD.l + INSET + (i * (W - PAD.l - PAD.r - 2 * INSET)) / STEPS;
   const y = (v: number) => PAD.t + ((hi - v) * (H - PAD.t - PAD.b)) / hi;
-  const ticks = Array.from({ length: hi / 20 + 1 }, (_, i) => i * 20);
+  const ticks = Array.from({ length: hi / step + 1 }, (_, i) => i * step);
 
   const edge = (i: number) => flow.home[i] - flow.away[i];
-  let running = 0;
-  const cumulative = [0, 1, 2, 3].map((i) => (running += edge(i)));
+  // Home margin after each quarter (cumHome - cumAway, skipping tip-off).
+  const cumulative = cumHome.slice(1).map((h, i) => h - cumAway[i + 1]);
 
   return (
-    <section className="mt-8">
-      <div className="mb-4 flex items-baseline justify-between">
+    <section className="mt-5">
+      <div className="mb-3 flex items-baseline justify-between">
         <h2 className="text-lg font-semibold tracking-tight">
           Projected game flow
         </h2>
@@ -112,7 +120,7 @@ export async function GameFlowTracker({
               </text>
             </g>
           ))}
-          {["Tip", "Q1", "Q2", "Q3", "Q4"].map((label, i) => (
+          {["Tip", "Q1", "Q2", "Q3", "Q4"].slice(0, n + 1).map((label, i) => (
             <text
               key={label}
               x={x(i)}
@@ -181,8 +189,11 @@ export async function GameFlowTracker({
           ))}
         </svg>
 
-        <div className="mt-2 grid grid-cols-4 gap-2 text-center text-xs">
-          {[0, 1, 2, 3].map((i) => (
+        <div
+          className="mt-2 grid gap-2 text-center text-xs"
+          style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}
+        >
+          {flow.away.map((_, i) => (
             <div
               key={i}
               className="rounded-xl bg-black/[.03] px-2 py-2 dark:bg-white/[.04]"
@@ -202,7 +213,6 @@ export async function GameFlowTracker({
             </div>
           ))}
         </div>
-
         <p className="mt-4 text-xs leading-5 text-zinc-500">
           Lines are running totals. Each quarter adds the average of what the
           team scores and what its opponent allows in that quarter this season

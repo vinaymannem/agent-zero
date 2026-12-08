@@ -130,7 +130,7 @@ export function GameCard({
   return (
     <ViewTransition name={`game-${game.id}`} share="morph" default="none">
       <article
-        className={`relative block surface-3d rounded-2xl border bg-white p-5 dark:bg-zinc-950 ${
+        className={`relative block surface-3d rounded-2xl border bg-white p-4 dark:bg-zinc-950 ${
           confidence
             ? OUTLINE[confidence.tier]
             : "border-black/5 dark:border-white/10"
@@ -151,7 +151,7 @@ export function GameCard({
           />
         )}
         <div className="pointer-events-none relative">
-          <div className="mb-4 flex items-center justify-between text-xs">
+          <div className="mb-3 flex items-center justify-between text-xs">
             <Status game={game} />
             <span className="truncate pl-4 text-zinc-500">
               {game.broadcasts.slice(0, 2).join(" · ")}

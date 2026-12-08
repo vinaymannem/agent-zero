@@ -25,8 +25,8 @@ export async function Tracker({ league }: { league: League }) {
 
   return (
     <>
-      <div className="mb-6 flex items-baseline justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Bet tracker</h1>
+      <div className="mb-3 flex items-baseline justify-between">
+        <h1 className="text-xl font-semibold tracking-tight">Bet tracker</h1>
         <span className="text-xs text-zinc-500">
           {league === "NBA"
             ? "Recorded daily at 6pm ET"
@@ -35,7 +35,7 @@ export async function Tracker({ league }: { league: League }) {
         </span>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-3">
         <Summary
           title="Value bets"
           bets={bets.filter((b) => b.verdict === "value")}
@@ -49,7 +49,7 @@ export async function Tracker({ league }: { league: League }) {
       </div>
 
       {bets.length === 0 ? (
-        <p className="mt-8 rounded-2xl border border-black/5 p-8 text-center text-sm text-zinc-500 dark:border-white/10">
+        <p className="mt-5 rounded-2xl border border-black/5 p-8 text-center text-sm text-zinc-500 dark:border-white/10">
           No bets recorded yet.{" "}
           {league === "NBA"
             ? "The first batch is saved at 6pm ET."
@@ -92,7 +92,7 @@ function Summary({
   const s = stats(bets);
   return (
     <div
-      className={`rounded-2xl border p-5 ${
+      className={`rounded-2xl border p-4 ${
         accent
           ? "border-emerald-500/30 bg-emerald-500/10"
           : "border-black/5 bg-white dark:border-white/10 dark:bg-zinc-950"
@@ -136,7 +136,7 @@ function BetTable({ bets, league }: { bets: TrackedBet[]; league: League }) {
       timeZone: "UTC",
     });
   return (
-    <div className="mt-8 overflow-x-auto surface-3d rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-zinc-950">
+    <div className="mt-5 overflow-x-auto surface-3d rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-zinc-950">
       <table className="w-full min-w-[720px] text-sm">
         <thead className="border-b border-black/5 text-[10px] uppercase tracking-wide text-zinc-500 dark:border-white/10">
           <tr className="text-right">

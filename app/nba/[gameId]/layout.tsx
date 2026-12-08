@@ -11,13 +11,13 @@ export default function GameLayout({
   children,
 }: LayoutProps<"/nba/[gameId]">) {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6">
       <Link href="/nba" className="text-sm text-zinc-500 hover:text-foreground">
         ← Today&apos;s games
       </Link>
       <Suspense
         fallback={
-          <div className="mt-6 h-36 animate-pulse rounded-2xl bg-black/5 dark:bg-white/10" />
+          <div className="mt-4 h-36 animate-pulse rounded-2xl bg-black/5 dark:bg-white/10" />
         }
       >
         <GameHeader params={params} />
@@ -38,8 +38,8 @@ async function GameHeader({ params }: { params: Promise<{ gameId: string }> }) {
   const showScore = game.state !== "pre";
   return (
     <ViewTransition name={`game-${game.id}`} share="morph" default="none">
-      <header className="mt-6 surface-3d rounded-2xl border border-black/5 bg-white p-6 dark:border-white/10 dark:bg-zinc-950">
-        <div className="mb-4 text-center text-xs text-zinc-500">
+      <header className="mt-4 surface-3d rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-zinc-950">
+        <div className="mb-3 text-center text-xs text-zinc-500">
           {game.state === "pre" ? (
             <LocalTime iso={game.startTime} />
           ) : (
@@ -102,7 +102,7 @@ function TeamHeader({
         </ViewTransition>
       )}
       <div className="min-w-0">
-        <div className="truncate text-lg font-semibold">{team.name}</div>
+        <div className="truncate text-base font-semibold">{team.name}</div>
         {team.record && (
           <div className="text-sm text-zinc-500">{team.record}</div>
         )}

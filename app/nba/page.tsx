@@ -23,7 +23,7 @@ import { NbaTabs } from "./nba-tabs";
 
 export default function NbaPage({ searchParams }: PageProps<"/nba">) {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6">
       <NbaTabs />
       <Suspense fallback={<GamesSkeleton />}>
         <DaysGames searchParams={searchParams} />
@@ -73,9 +73,9 @@ async function DaysGames({
 
   return (
     <>
-      <div className="mb-6 flex items-baseline justify-between">
+      <div className="mb-3 flex items-baseline justify-between">
         <div className="flex items-center gap-4">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-xl font-semibold tracking-tight">
             {tomorrow ? "Tomorrow\u2019s games" : "Today\u2019s games"}
           </h1>
           <DayToggle tomorrow={tomorrow} />
@@ -89,7 +89,7 @@ async function DaysGames({
           No NBA games scheduled {tomorrow ? "tomorrow" : "today"}.
         </p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
           {games.map((g) => (
             // Cards show right away; the bet highlight streams in once the
             // projection for that game is ready.
@@ -207,8 +207,8 @@ async function rate(
 function GamesSkeleton() {
   return (
     <>
-      <div className="mb-6 h-8 w-48 animate-pulse rounded bg-black/5 dark:bg-white/10" />
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="mb-3 h-8 w-48 animate-pulse rounded bg-black/5 dark:bg-white/10" />
+      <div className="grid gap-3 md:grid-cols-2">
         {Array.from({ length: 4 }, (_, i) => (
           <div
             key={i}

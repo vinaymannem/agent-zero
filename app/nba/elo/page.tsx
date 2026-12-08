@@ -31,7 +31,7 @@ export default async function EloPage() {
     : [];
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6">
       <NbaTabs />
       {rows.length === 0 ? (
         <p className="rounded-lg border border-black/10 p-4 text-sm text-zinc-500 dark:border-white/10">
@@ -39,7 +39,7 @@ export default async function EloPage() {
         </p>
       ) : (
         <>
-          <p className="mb-4 text-sm text-zinc-500">
+          <p className="mb-3 text-sm text-zinc-500">
             {rows.length} teams · {data?.games_processed ?? 0} games through{" "}
             {data?.last_date}. Click a column to sort.
           </p>

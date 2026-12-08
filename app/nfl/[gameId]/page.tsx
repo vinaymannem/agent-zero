@@ -18,13 +18,13 @@ import { LocalTime } from "@/app/nba/local-time";
 
 export default function NflGamePage({ params }: PageProps<"/nfl/[gameId]">) {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6">
       <Link href="/nfl" className="text-sm text-zinc-500 hover:text-foreground">
         ← This week&apos;s games
       </Link>
       <Suspense
         fallback={
-          <div className="mt-6 h-96 animate-pulse rounded-2xl bg-black/5 dark:bg-white/10" />
+          <div className="mt-4 h-96 animate-pulse rounded-2xl bg-black/5 dark:bg-white/10" />
         }
       >
         <Game params={params} />
@@ -34,7 +34,7 @@ export default function NflGamePage({ params }: PageProps<"/nfl/[gameId]">) {
 }
 
 const card =
-  "surface-3d rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950";
+  "surface-3d rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-zinc-950";
 const epa = (x: number | null) =>
   x === null ? "—" : (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(3);
 
@@ -52,7 +52,7 @@ async function Game({ params }: { params: Promise<{ gameId: string }> }) {
     ]);
   } catch (e) {
     return (
-      <p className="mt-6 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-400">
+      <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-400">
         {e instanceof Error ? e.message : "Couldn't load this game."}
       </p>
     );
@@ -65,7 +65,7 @@ async function Game({ params }: { params: Promise<{ gameId: string }> }) {
       {pred ? (
         <Prediction pred={pred} header={header} />
       ) : (
-        <p className={`${card} mt-6 text-sm text-zinc-500`}>
+        <p className={`${card} mt-4 text-sm text-zinc-500`}>
           No prediction available: this game isn&apos;t in the regular-season
           schedule, or it&apos;s Week 1 with no earlier plays to rate teams on.
         </p>
@@ -94,7 +94,7 @@ function Header({
         />
       )}
       <div className="min-w-0">
-        <div className="truncate text-lg font-semibold">{t.name}</div>
+        <div className="truncate text-base font-semibold">{t.name}</div>
         {t.record && <div className="text-sm text-zinc-500">{t.record}</div>}
       </div>
       {showScore && (
@@ -107,8 +107,8 @@ function Header({
     </div>
   );
   return (
-    <header className={`${card} mt-6 p-6`}>
-      <div className="mb-4 text-center text-xs text-zinc-500">
+    <header className={`${card} mt-4 p-4`}>
+      <div className="mb-3 text-center text-xs text-zinc-500">
         {header.state === "pre" ? (
           <LocalTime iso={header.startTime} />
         ) : (
@@ -137,12 +137,12 @@ function Prediction({
   const pFav = pred.margin >= 0 ? pred.pHome : 1 - pred.pHome;
   return (
     <>
-      <section className="mt-6 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-5">
+      <section className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
         <div className="mb-3 text-xs uppercase tracking-wide text-zinc-500">
           Model prediction
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
-          <div className="flex items-center gap-6 font-mono text-2xl font-semibold tabular-nums">
+          <div className="flex items-center gap-6 font-mono text-xl font-semibold tabular-nums">
             <span>
               <span className="mr-2 font-sans text-base">{away.team}</span>
               {away.points.toFixed(1)}
@@ -167,7 +167,7 @@ function Prediction({
         </div>
       </section>
 
-      <section className="mt-4 grid gap-4 md:grid-cols-2">
+      <section className="mt-4 grid gap-3 md:grid-cols-2">
         <MarketCard
           title="Spread"
           verdict={nflPicks(pred).find((x) => x.market === "Spread")?.verdict}
@@ -200,8 +200,8 @@ function Prediction({
         />
       </section>
 
-      <section className="mt-8">
-        <h2 className="mb-3 text-lg font-semibold tracking-tight">Why</h2>
+      <section className="mt-5">
+        <h2 className="mb-3 text-base font-semibold tracking-tight">Why</h2>
         <ul className={`${card} space-y-2.5 text-sm leading-6`}>
           {rationale(pred).map((r, i) => (
             <li key={i} className="flex gap-3">
@@ -212,8 +212,8 @@ function Prediction({
         </ul>
       </section>
 
-      <section className="mt-8">
-        <h2 className="mb-1 text-lg font-semibold tracking-tight">
+      <section className="mt-5">
+        <h2 className="mb-1 text-base font-semibold tracking-tight">
           How the score is built
         </h2>
         <p className="mb-3 text-xs text-zinc-500">
@@ -221,13 +221,13 @@ function Prediction({
           recency-weighted with a 3-week half-life), blended by the team&apos;s
           pass rate. Points = {LEAGUE_PTS} + EPA × {PLAYS} plays.
         </p>
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
           <Breakdown s={away} opp={home} logo={header.away.logo} />
           <Breakdown s={home} opp={away} logo={header.home.logo} />
         </div>
       </section>
 
-      <p className="mt-6 text-xs leading-5 text-zinc-500">
+      <p className="mt-4 text-xs leading-5 text-zinc-500">
         Ratings use plays through Week {pred.throughWeek}; generated{" "}
         {new Date(pred.generatedAt).toLocaleString("en-US", {
           weekday: "short",

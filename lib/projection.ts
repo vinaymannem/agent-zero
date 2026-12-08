@@ -154,12 +154,15 @@ export type GameFlow = {
  * Each quarter's expected points = mean of what the offense scores and the
  * opposing defense allows in that quarter (this season's play-by-play). When
  * the final projection is known, each team's quarters are rescaled to sum to it
- * so the flow matches the headline score.
+ * so the flow matches the headline score (for 1Q / 1H, the first `quarters` quarters
+ * are scaled to that period's projection).
  */
 export async function gameFlow(
   away: TeamDetail,
   home: TeamDetail,
   finalScore?: { away: number; home: number },
+  /** How many quarters to cover: 4 = full game, 2 = first half, 1 = first quarter. */
+  quarters = 4,
 ): Promise<GameFlow | null> {
   const [a, h] = await Promise.all([
     getQuarterSplits(away.id),
@@ -167,7 +170,9 @@ export async function gameFlow(
   ]);
   if (!a.games || !h.games) return null;
   const shape = (off: typeof a, def: typeof a, target?: number) => {
-    const q = off.scored.map((v, i) => (v + def.allowed[i]) / 2);
+    const q = off.scored
+      .slice(0, quarters)
+      .map((v, i) => (v + def.allowed[i]) / 2);
     const sum = q.reduce((x, y) => x + y, 0);
     return target && sum ? q.map((v) => (v * target) / sum) : q;
   };

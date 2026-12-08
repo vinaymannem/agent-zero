@@ -9,7 +9,7 @@ const tabs = [
 
 export function NbaTabs() {
   return (
-    <div className="mb-6">
+    <div className="mb-3">
       <Suspense
         fallback={
           <div className="h-[37px] border-b border-black/5 dark:border-white/10" />

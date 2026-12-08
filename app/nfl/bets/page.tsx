@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "NFL bet tracker · agent/zero" };
 
 export default function BetsPage() {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6">
       <NflTabs />
       <Suspense
         fallback={

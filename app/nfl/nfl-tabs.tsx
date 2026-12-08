@@ -8,7 +8,7 @@ const tabs = [
 
 export function NflTabs() {
   return (
-    <div className="mb-6">
+    <div className="mb-3">
       <Suspense
         fallback={
           <div className="h-[37px] border-b border-black/5 dark:border-white/10" />

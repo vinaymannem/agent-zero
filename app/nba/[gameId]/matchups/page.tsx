@@ -50,9 +50,9 @@ async function Matchups({
 
   return (
     <>
-      <section className="mt-6">
-        <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="text-lg font-semibold tracking-tight">
+      <section className="mt-4">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="text-base font-semibold tracking-tight">
             Frontcourt &amp; backcourt
           </h2>
           <span className="text-xs text-zinc-500">
@@ -61,7 +61,7 @@ async function Matchups({
         </div>
         <Suspense
           fallback={
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-3 md:grid-cols-2">
               <div className="h-48 animate-pulse rounded-2xl bg-black/5 dark:bg-white/10" />
               <div className="h-48 animate-pulse rounded-2xl bg-black/5 dark:bg-white/10" />
             </div>
@@ -71,9 +71,9 @@ async function Matchups({
         </Suspense>
       </section>
 
-      <section className="mt-8">
-        <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="text-lg font-semibold tracking-tight">
+      <section className="mt-5">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="text-base font-semibold tracking-tight">
             Starters head to head
           </h2>
           <span className="text-xs text-zinc-500">
@@ -94,7 +94,7 @@ async function Matchups({
               return (
                 <li
                   key={a.position}
-                  className="grid grid-cols-[1fr_3rem_1fr] items-center gap-4 px-5 py-4"
+                  className="grid grid-cols-[1fr_3rem_1fr] items-center gap-4 px-4 py-2.5"
                 >
                   <Suspense fallback={<Side starter={a} />}>
                     <ScoredSide
@@ -164,11 +164,11 @@ async function CourtMatchups({
 
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2">
         {courts.map(({ court, label, positions }) => (
           <div
             key={court}
-            className="surface-3d rounded-2xl border border-black/5 bg-white p-5 dark:border-white/10 dark:bg-zinc-950"
+            className="surface-3d rounded-2xl border border-black/5 bg-white p-4 dark:border-white/10 dark:bg-zinc-950"
           >
             <div className="mb-3 flex items-baseline justify-between">
               <h3 className="font-semibold">{label}</h3>

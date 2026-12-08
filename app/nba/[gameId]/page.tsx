@@ -31,7 +31,7 @@ export default function ValueTab({
   return (
     <Suspense
       fallback={
-        <div className="mt-6 space-y-4">
+        <div className="mt-4 space-y-4">
           <div className="h-28 animate-pulse rounded-2xl bg-black/5 dark:bg-white/10" />
           <div className="h-64 animate-pulse rounded-2xl bg-black/5 dark:bg-white/10" />
         </div>
@@ -64,8 +64,8 @@ async function Value({
 
   return (
     <>
-      <section className="mt-6">
-        <h2 className="mb-1 text-lg font-semibold tracking-tight">
+      <section className="mt-4">
+        <h2 className="mb-1 text-base font-semibold tracking-tight">
           {label} score prediction
         </h2>
         <p className="mb-2 text-xs text-zinc-500">
@@ -88,17 +88,9 @@ async function Value({
         </PredictionBox>
       </section>
 
-      <Suspense
-        fallback={
-          <div className="mt-8 h-80 animate-pulse rounded-2xl bg-black/5 dark:bg-white/10" />
-        }
-      >
-        <GameFlowTracker game={game} proj={proj} />
-      </Suspense>
-
-      <section className="mt-8">
-        <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="text-lg font-semibold tracking-tight">Bet value</h2>
+      <section className="mt-5">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="text-base font-semibold tracking-tight">Bet value</h2>
           {lines && (
             <span className="text-xs text-zinc-500">
               vs {lines.provider} current {period === "full" ? "" : `${label} `}
@@ -124,6 +116,14 @@ async function Value({
           point, not a bet slip.
         </p>
       </section>
+
+      <Suspense
+        fallback={
+          <div className="mt-5 h-80 animate-pulse rounded-2xl bg-black/5 dark:bg-white/10" />
+        }
+      >
+        <GameFlowTracker game={game} proj={proj} period={period} />
+      </Suspense>
     </>
   );
 }
@@ -174,7 +174,7 @@ function ValueTable({
 }) {
   if (!lines) {
     return (
-      <p className="surface-3d rounded-2xl border border-black/5 bg-white p-5 text-sm text-zinc-500 dark:border-white/10 dark:bg-zinc-950">
+      <p className="surface-3d rounded-2xl border border-black/5 bg-white p-4 text-sm text-zinc-500 dark:border-white/10 dark:bg-zinc-950">
         No sportsbook {period === "full" ? "" : `${periodLong(period)} `}lines
         posted for this game yet.
       </p>
@@ -182,7 +182,7 @@ function ValueTable({
   }
   const rows = valueAnalysis(game, proj, lines, period);
   return (
-    <div className="overflow-x-auto surface-3d rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-zinc-950">
+    <div className="surface-3d overflow-x-auto rounded-2xl border border-black/5 bg-white dark:border-white/10 dark:bg-zinc-950">
       <table className="w-full min-w-[640px] text-sm">
         <thead className="border-b border-black/5 text-[10px] uppercase tracking-wide text-zinc-500 dark:border-white/10">
           <tr className="text-right">
@@ -214,7 +214,7 @@ function Row({ r }: { r: MarketValue }) {
   const { best } = r;
   return (
     <tr className="text-right tabular-nums">
-      <td className="px-5 py-4 text-left font-medium">{r.market}</td>
+      <td className="px-4 py-2.5 text-left font-medium">{r.market}</td>
       <td className="px-3 py-4 text-left font-mono text-zinc-500">{r.model}</td>
       <td className="px-3 py-4 text-left" title={otherTitle(r.other)}>
         <span className="font-semibold">{best.label}</span>
@@ -236,7 +236,7 @@ function Row({ r }: { r: MarketValue }) {
       >
         {money(best.ev)}
       </td>
-      <td className="px-5 py-4">
+      <td className="px-4 py-2.5">
         <Verdict v={r.verdict} />
       </td>
     </tr>

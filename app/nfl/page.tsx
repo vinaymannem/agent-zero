@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function NflPage() {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6">
       <NflTabs />
       <Suspense fallback={<WeekSkeleton />}>
         <CurrentWeek />
@@ -39,8 +39,8 @@ async function CurrentWeek() {
 
   return (
     <>
-      <div className="mb-6 flex items-baseline justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">{week.label}</h1>
+      <div className="mb-3 flex items-baseline justify-between">
+        <h1 className="text-xl font-semibold tracking-tight">{week.label}</h1>
         <span className="text-sm text-zinc-500">
           {week.games.length} {week.games.length === 1 ? "game" : "games"}
         </span>
@@ -62,7 +62,7 @@ async function CurrentWeek() {
       )}
 
       {week.byes.length > 0 && (
-        <p className="mt-8 text-sm text-zinc-500">
+        <p className="mt-5 text-sm text-zinc-500">
           On bye: {week.byes.join(", ")}
         </p>
       )}
@@ -84,7 +84,7 @@ function Days({
       {days.map(([day, games]) => (
         <section key={day}>
           <h2 className="mb-3 text-sm font-medium text-zinc-500">{day}</h2>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2">
             {games.map((g) => (
               <GameCard
                 key={g.id}
@@ -164,8 +164,8 @@ function groupByDay(games: Game[]): [string, Game[]][] {
 function WeekSkeleton() {
   return (
     <>
-      <div className="mb-6 h-8 w-48 animate-pulse rounded bg-black/5 dark:bg-white/10" />
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="mb-3 h-8 w-48 animate-pulse rounded bg-black/5 dark:bg-white/10" />
+      <div className="grid gap-3 md:grid-cols-2">
         {Array.from({ length: 6 }, (_, i) => (
           <div
             key={i}

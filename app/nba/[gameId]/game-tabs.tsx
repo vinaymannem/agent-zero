@@ -14,7 +14,7 @@ export async function GameTabs({
 }) {
   const { gameId } = await params;
   return (
-    <div className="mt-6">
+    <div className="mt-4">
       <GameTabLinks tabs={tabs(gameId)} />
       <div className="mt-4">
         <PeriodToggle />
@@ -25,7 +25,7 @@ export async function GameTabs({
 
 export function GameTabsFallback() {
   return (
-    <div className="mt-6">
+    <div className="mt-4">
       <div className="h-10 border-b border-black/5 dark:border-white/10" />
       <div className="mt-4 h-9" />
     </div>
