@@ -1,7 +1,7 @@
 {
- "decayed_through": "2026-12-22",
- "games_processed": 435,
- "last_date": "2026-12-22",
+ "decayed_through": "2026-12-23",
+ "games_processed": 438,
+ "last_date": "2026-12-23",
  "params": {
   "HFA": 70.0,
   "K": 28.0,
@@ -422,6 +422,9 @@
   "401910166",
   "401910167",
   "401910168",
+  "401910169",
+  "401910170",
+  "401910171",
   "401937079",
   "401937080",
   "401937096",
@@ -451,414 +454,381 @@
  ],
  "teams": {
   "ATL": {
-   "away_elo": 1533.9398785065948,
-   "back_elo": 1637.2732063734113,
-   "front_elo": 1405.0531059401194,
+   "away_elo": 1532.8861154309511,
+   "back_elo": 1635.1749514985108,
+   "front_elo": 1406.5043926739331,
    "games": 28,
-   "home_elo": 1519.5684767987182
+   "home_elo": 1519.8043514434478
   },
   "BKN": {
-   "away_elo": 1515.1682982754921,
-   "back_elo": 1328.6778703121156,
-   "front_elo": 1661.3098458454256,
+   "away_elo": 1514.401463441492,
+   "back_elo": 1331.2965713921944,
+   "front_elo": 1658.8441849975693,
    "games": 29,
-   "home_elo": 1483.8918221151241
+   "home_elo": 1484.6730232411655
   },
   "BOS": {
-   "away_elo": 1613.9890003557136,
-   "back_elo": 1490.1098852094713,
-   "front_elo": 1628.1469247994894,
+   "away_elo": 1611.7116666752245,
+   "back_elo": 1490.2610580575513,
+   "front_elo": 1626.1881673932364,
    "games": 30,
-   "home_elo": 1653.062940884273
+   "home_elo": 1651.2583196635694
   },
   "CHA": {
-   "away_elo": 1407.7064885344505,
-   "back_elo": 1448.714836766073,
-   "front_elo": 1615.8055705865427,
+   "away_elo": 1408.5822340124555,
+   "back_elo": 1449.4987431569016,
+   "front_elo": 1614.0354538285583,
    "games": 28,
-   "home_elo": 1540.1286624257239
+   "home_elo": 1540.0502695534308
   },
   "CHI": {
-   "away_elo": 1479.838445523695,
-   "back_elo": 1607.0455126416994,
-   "front_elo": 1519.592429046078,
+   "away_elo": 1479.6116362177963,
+   "back_elo": 1605.4092955337105,
+   "front_elo": 1519.2929539274942,
    "games": 29,
-   "home_elo": 1512.6046496908114
+   "home_elo": 1512.9469681534072
   },
   "CLE": {
-   "away_elo": 1445.4228448671,
-   "back_elo": 1740.333304456405,
-   "front_elo": 1265.2048461908425,
+   "away_elo": 1445.7220865201473,
+   "back_elo": 1736.6597505197042,
+   "front_elo": 1268.7937481266138,
    "games": 30,
-   "home_elo": 1484.2212188239982
+   "home_elo": 1484.997385039962
   },
   "DAL": {
-   "away_elo": 1496.7288902040661,
-   "back_elo": 1249.7732234218793,
-   "front_elo": 1798.7743883803728,
-   "games": 27,
-   "home_elo": 1597.5104671532547
+   "away_elo": 1541.8330582150013,
+   "back_elo": 1243.1380592531355,
+   "front_elo": 1804.494075010986,
+   "games": 28,
+   "home_elo": 1596.554979218633
   },
   "DEN": {
-   "away_elo": 1542.6836877330027,
-   "back_elo": 1557.6497673142933,
-   "front_elo": 1498.1252283904123,
+   "away_elo": 1541.4962733730392,
+   "back_elo": 1556.7685763776217,
+   "front_elo": 1498.1538847376564,
    "games": 27,
-   "home_elo": 1475.493362783026
+   "home_elo": 1476.4029364349285
   },
   "DET": {
-   "away_elo": 1520.1559033397084,
-   "back_elo": 1640.7465849152893,
-   "front_elo": 1304.7082615549025,
-   "games": 28,
-   "home_elo": 1513.682584205433
+   "away_elo": 1554.9533174173896,
+   "back_elo": 1673.6943978175846,
+   "front_elo": 1331.80574271346,
+   "games": 29,
+   "home_elo": 1514.0084261726524
   },
   "GS": {
-   "away_elo": 1426.0830427177905,
-   "back_elo": 1573.1069494354385,
-   "front_elo": 1448.4070095369327,
-   "games": 28,
-   "home_elo": 1607.8741879437243
+   "away_elo": 1426.6778980248891,
+   "back_elo": 1582.449433922269,
+   "front_elo": 1438.9090941691406,
+   "games": 29,
+   "home_elo": 1561.1711360394813
   },
   "HOU": {
-   "away_elo": 1523.3208695264443,
-   "back_elo": 1456.8662545446828,
-   "front_elo": 1724.9731390375377,
+   "away_elo": 1522.4294206266538,
+   "back_elo": 1457.5255645008306,
+   "front_elo": 1721.5343690242325,
    "games": 29,
-   "home_elo": 1639.0555012275938
+   "home_elo": 1637.4649871827985
   },
   "IND": {
-   "away_elo": 1505.8390654204727,
-   "back_elo": 1576.753508751421,
-   "front_elo": 1499.5170588065016,
+   "away_elo": 1505.2148302155938,
+   "back_elo": 1575.5803124070062,
+   "front_elo": 1499.5244406819625,
    "games": 29,
-   "home_elo": 1542.8221999872267
+   "home_elo": 1542.7026357278255
   },
   "LAC": {
-   "away_elo": 1360.4881669651174,
-   "back_elo": 1387.55131329508,
-   "front_elo": 1358.0234770605932,
+   "away_elo": 1362.085656154331,
+   "back_elo": 1389.2701192535635,
+   "front_elo": 1360.1936232912324,
    "games": 28,
-   "home_elo": 1388.527306609564
+   "home_elo": 1390.7661779163961
   },
   "LAL": {
-   "away_elo": 1639.4546416349424,
-   "back_elo": 1685.868741395548,
-   "front_elo": 1444.4578071473404,
+   "away_elo": 1636.788059335817,
+   "back_elo": 1683.0276917615508,
+   "front_elo": 1445.3067832876568,
    "games": 29,
-   "home_elo": 1586.7932660166532
+   "home_elo": 1586.001593149256
   },
   "MEM": {
-   "away_elo": 1580.5266424894,
-   "back_elo": 1333.6768107044218,
-   "front_elo": 1703.46920977151,
+   "away_elo": 1578.760789216294,
+   "back_elo": 1336.219101745538,
+   "front_elo": 1700.3591326299163,
    "games": 31,
-   "home_elo": 1475.34542402581
+   "home_elo": 1476.2572589581673
   },
   "MIA": {
-   "away_elo": 1460.1373594505453,
-   "back_elo": 1372.0647980683223,
-   "front_elo": 1650.8384640913732,
+   "away_elo": 1460.2116861127347,
+   "back_elo": 1374.0203192382314,
+   "front_elo": 1648.5328609007456,
    "games": 29,
-   "home_elo": 1686.7199025683522
+   "home_elo": 1684.4008263728308
   },
   "MIL": {
-   "away_elo": 1308.9518333338347,
-   "back_elo": 1501.2274814111165,
-   "front_elo": 1327.2446752933304,
+   "away_elo": 1311.337068115456,
+   "back_elo": 1501.2087190544792,
+   "front_elo": 1329.8852831133645,
    "games": 31,
-   "home_elo": 1398.240935639711
+   "home_elo": 1400.3313317269142
   },
   "MIN": {
-   "away_elo": 1583.4565197842937,
-   "back_elo": 1498.3655212096678,
-   "front_elo": 1476.7469660925183,
+   "away_elo": 1581.6458826128633,
+   "back_elo": 1498.3905046218015,
+   "front_elo": 1477.1023944608182,
    "games": 30,
-   "home_elo": 1507.6826098546194
+   "home_elo": 1508.1001629121781
   },
   "NO": {
-   "away_elo": 1421.5534511848716,
-   "back_elo": 1289.6732428841237,
-   "front_elo": 1505.1460474698326,
+   "away_elo": 1422.2175424176571,
+   "back_elo": 1292.8881393311399,
+   "front_elo": 1505.067388862845,
    "games": 31,
-   "home_elo": 1365.4514783534753
+   "home_elo": 1368.0430693964445
   },
   "NY": {
-   "away_elo": 1473.0404757126935,
-   "back_elo": 1673.39117545024,
-   "front_elo": 1288.8659514500696,
+   "away_elo": 1472.9175750549002,
+   "back_elo": 1670.7408484944938,
+   "front_elo": 1292.093187546109,
    "games": 29,
-   "home_elo": 1498.632855635363
+   "home_elo": 1499.1887364220458
   },
   "OKC": {
-   "away_elo": 1496.70517853174,
-   "back_elo": 1792.0104723732811,
-   "front_elo": 1213.230096134276,
-   "games": 28,
-   "home_elo": 1543.383930417588
+   "away_elo": 1496.2205570446245,
+   "back_elo": 1752.4478609309615,
+   "front_elo": 1193.5010462792734,
+   "games": 29,
+   "home_elo": 1507.6152942824215
   },
   "ORL": {
-   "away_elo": 1575.992517313772,
-   "back_elo": 1559.659823661189,
-   "front_elo": 1432.040871843686,
+   "away_elo": 1574.2959692642016,
+   "back_elo": 1558.7479085166394,
+   "front_elo": 1433.079643907916,
    "games": 28,
-   "home_elo": 1489.0395424382998
+   "home_elo": 1489.742059387377
   },
   "PHI": {
-   "away_elo": 1416.982427037985,
-   "back_elo": 1438.4321921690157,
-   "front_elo": 1460.2483679496543,
+   "away_elo": 1417.7163875041983,
+   "back_elo": 1439.3732713229977,
+   "front_elo": 1460.8559814668033,
    "games": 29,
-   "home_elo": 1538.7657765205888
+   "home_elo": 1538.7082156960778
   },
   "PHX": {
-   "away_elo": 1570.3467136170266,
-   "back_elo": 1528.7368087252712,
-   "front_elo": 1541.4581658531467,
+   "away_elo": 1568.7364630718446,
+   "back_elo": 1528.2975595040296,
+   "front_elo": 1540.824467545196,
    "games": 29,
-   "home_elo": 1491.6860883629165
+   "home_elo": 1492.3481522036654
   },
   "POR": {
-   "away_elo": 1503.5758330713538,
-   "back_elo": 1476.5827274203114,
-   "front_elo": 1437.0651229596635,
+   "away_elo": 1502.986191932098,
+   "back_elo": 1476.9406662172937,
+   "front_elo": 1438.0270981042663,
    "games": 29,
-   "home_elo": 1487.559879712515
+   "home_elo": 1488.2850136719296
   },
   "SA": {
-   "away_elo": 1597.2091849207932,
-   "back_elo": 1541.0173380848992,
-   "front_elo": 1667.477551329435,
+   "away_elo": 1595.1883348649415,
+   "back_elo": 1540.3903779382995,
+   "front_elo": 1664.9176155794282,
    "games": 32,
-   "home_elo": 1612.98543665616
+   "home_elo": 1611.7934099893541
   },
   "SAC": {
-   "away_elo": 1354.0596929084907,
-   "back_elo": 1400.447071002366,
-   "front_elo": 1528.1723073235141,
+   "away_elo": 1355.7554429119145,
+   "back_elo": 1401.968762118196,
+   "front_elo": 1527.7416866456672,
    "games": 28,
-   "home_elo": 1377.1705390426569
+   "home_elo": 1379.5830013476154
   },
   "TOR": {
-   "away_elo": 1430.3549018428293,
-   "back_elo": 1408.5971647313086,
-   "front_elo": 1557.2682542334312,
-   "games": 28,
-   "home_elo": 1528.7754053677563
+   "away_elo": 1405.186410366352,
+   "back_elo": 1434.348523997251,
+   "front_elo": 1517.8857374531683,
+   "games": 29,
+   "home_elo": 1528.8705498345932
   },
   "UTAH": {
-   "away_elo": 1395.0573581215106,
-   "back_elo": 1500.5236485962134,
-   "front_elo": 1439.5319405215387,
+   "away_elo": 1396.1264486830419,
+   "back_elo": 1500.5156444980448,
+   "front_elo": 1440.4562097502426,
    "games": 30,
-   "home_elo": 1427.976247815857
+   "home_elo": 1429.612132309876
   },
   "WSH": {
-   "away_elo": 1384.6246810796044,
-   "back_elo": 1305.1227646754494,
-   "front_elo": 1599.0969153599292,
-   "games": 29,
-   "home_elo": 1461.953306917872
+   "away_elo": 1385.8532376872765,
+   "back_elo": 1283.7472670184732,
+   "front_elo": 1636.089351890508,
+   "games": 30,
+   "home_elo": 1488.7678940303756
   }
  },
  "upcoming": [
   {
-   "away": "TOR",
-   "date": "2026-12-23T00:00Z",
-   "elo_spread": 1.42,
-   "game_id": "401910169",
-   "home": "WSH",
-   "p_home": 0.5508,
-   "p_home_back": 0.3553,
-   "p_home_front": 0.5599,
-   "p_home_venue": 0.5453
-  },
-  {
-   "away": "DET",
-   "date": "2026-12-23T01:00Z",
-   "elo_spread": 2.46,
-   "game_id": "401910170",
-   "home": "OKC",
-   "p_home": 0.5877,
-   "p_home_back": 0.7049,
-   "p_home_front": 0.3713,
-   "p_home_venue": 0.5334
-  },
-  {
-   "away": "DAL",
-   "date": "2026-12-23T03:30Z",
-   "elo_spread": 3.35,
-   "game_id": "401910171",
-   "home": "GS",
-   "p_home": 0.6183,
-   "p_home_back": 0.8654,
-   "p_home_front": 0.1174,
-   "p_home_venue": 0.6547
-  },
-  {
    "away": "DET",
    "date": "2026-12-24T00:00Z",
-   "elo_spread": 2.36,
+   "elo_spread": 1.06,
    "game_id": "401910172",
    "home": "ATL",
-   "p_home": 0.584,
-   "p_home_back": 0.495,
-   "p_home_front": 0.6405,
-   "p_home_venue": 0.4992
+   "p_home": 0.538,
+   "p_home_back": 0.4448,
+   "p_home_front": 0.6059,
+   "p_home_venue": 0.4496
   },
   {
    "away": "CHA",
    "date": "2026-12-24T00:00Z",
-   "elo_spread": 2.3,
+   "elo_spread": 2.31,
    "game_id": "401910173",
    "home": "ORL",
-   "p_home": 0.5819,
-   "p_home_back": 0.6544,
-   "p_home_front": 0.2577,
-   "p_home_venue": 0.615
+   "p_home": 0.5822,
+   "p_home_back": 0.6522,
+   "p_home_front": 0.2608,
+   "p_home_venue": 0.6147
   },
   {
    "away": "CLE",
    "date": "2026-12-24T00:00Z",
-   "elo_spread": 0.72,
+   "elo_spread": 1.4,
    "game_id": "401910174",
    "home": "WSH",
-   "p_home": 0.5258,
-   "p_home_back": 0.0755,
-   "p_home_front": 0.8724,
-   "p_home_venue": 0.5238
+   "p_home": 0.5504,
+   "p_home_back": 0.0687,
+   "p_home_front": 0.8923,
+   "p_home_venue": 0.5616
   },
   {
    "away": "POR",
    "date": "2026-12-24T00:30Z",
-   "elo_spread": 6.44,
+   "elo_spread": 6.38,
    "game_id": "401910175",
    "home": "BOS",
-   "p_home": 0.7163,
-   "p_home_back": 0.5195,
-   "p_home_front": 0.7503,
-   "p_home_venue": 0.7028
+   "p_home": 0.7147,
+   "p_home_back": 0.5192,
+   "p_home_front": 0.7471,
+   "p_home_venue": 0.7013
   },
   {
    "away": "SA",
    "date": "2026-12-24T00:30Z",
-   "elo_spread": -3.05,
+   "elo_spread": -2.96,
    "game_id": "401910176",
    "home": "BKN",
-   "p_home": 0.3919,
-   "p_home_back": 0.2275,
-   "p_home_front": 0.4911,
-   "p_home_venue": 0.3425
+   "p_home": 0.395,
+   "p_home_back": 0.2308,
+   "p_home_front": 0.4913,
+   "p_home_venue": 0.3461
   },
   {
    "away": "CHI",
    "date": "2026-12-24T00:30Z",
-   "elo_spread": 4.5,
+   "elo_spread": 4.47,
    "game_id": "401910177",
    "home": "MIA",
-   "p_home": 0.6565,
-   "p_home_back": 0.2054,
-   "p_home_front": 0.6804,
-   "p_home_venue": 0.7669
+   "p_home": 0.6556,
+   "p_home_back": 0.2088,
+   "p_home_front": 0.6779,
+   "p_home_venue": 0.7647
   },
   {
    "away": "UTAH",
    "date": "2026-12-24T00:30Z",
-   "elo_spread": 3.69,
+   "elo_spread": 3.68,
    "game_id": "401910178",
    "home": "NY",
-   "p_home": 0.6298,
-   "p_home_back": 0.7301,
-   "p_home_front": 0.2958,
-   "p_home_venue": 0.6448
+   "p_home": 0.6294,
+   "p_home_back": 0.7271,
+   "p_home_front": 0.2986,
+   "p_home_venue": 0.6441
   },
   {
    "away": "HOU",
    "date": "2026-12-24T00:30Z",
-   "elo_spread": -1.12,
+   "elo_spread": -1.06,
    "game_id": "401910179",
    "home": "PHI",
-   "p_home": 0.4597,
-   "p_home_back": 0.4735,
-   "p_home_front": 0.1789,
-   "p_home_venue": 0.5222
+   "p_home": 0.4618,
+   "p_home_back": 0.4739,
+   "p_home_front": 0.1823,
+   "p_home_venue": 0.5234
   },
   {
    "away": "TOR",
    "date": "2026-12-24T01:00Z",
-   "elo_spread": 3.01,
+   "elo_spread": 3.66,
    "game_id": "401910180",
    "home": "MEM",
-   "p_home": 0.6067,
-   "p_home_back": 0.3938,
-   "p_home_front": 0.6988,
-   "p_home_venue": 0.5644
+   "p_home": 0.6289,
+   "p_home_back": 0.3624,
+   "p_home_front": 0.7409,
+   "p_home_venue": 0.6009
   },
   {
    "away": "MIN",
    "date": "2026-12-24T01:00Z",
-   "elo_spread": -3.77,
+   "elo_spread": -3.67,
    "game_id": "401910181",
    "home": "MIL",
-   "p_home": 0.3676,
+   "p_home": 0.3709,
    "p_home_back": 0.5041,
-   "p_home_front": 0.2972,
-   "p_home_venue": 0.2561
+   "p_home_front": 0.3,
+   "p_home_venue": 0.2604
   },
   {
    "away": "OKC",
    "date": "2026-12-24T01:00Z",
-   "elo_spread": -3.33,
+   "elo_spread": -2.64,
    "game_id": "401910182",
    "home": "NO",
-   "p_home": 0.3825,
-   "p_home_back": 0.0526,
-   "p_home_front": 0.843,
-   "p_home_venue": 0.3196
+   "p_home": 0.406,
+   "p_home_back": 0.0663,
+   "p_home_front": 0.8574,
+   "p_home_venue": 0.3235
   },
   {
    "away": "IND",
    "date": "2026-12-24T02:00Z",
-   "elo_spread": 1.06,
+   "elo_spread": 1.08,
    "game_id": "401910183",
    "home": "PHX",
-   "p_home": 0.5379,
-   "p_home_back": 0.4313,
-   "p_home_front": 0.5601,
-   "p_home_venue": 0.4796
+   "p_home": 0.5389,
+   "p_home_back": 0.4324,
+   "p_home_front": 0.5592,
+   "p_home_venue": 0.4815
   },
   {
    "away": "DEN",
    "date": "2026-12-24T03:00Z",
-   "elo_spread": 3.03,
+   "elo_spread": 3.02,
    "game_id": "401910184",
    "home": "LAL",
-   "p_home": 0.6072,
-   "p_home_back": 0.6766,
-   "p_home_front": 0.4234,
-   "p_home_venue": 0.5631
+   "p_home": 0.6071,
+   "p_home_back": 0.6741,
+   "p_home_front": 0.4245,
+   "p_home_venue": 0.5637
   },
   {
    "away": "DAL",
    "date": "2026-12-24T03:00Z",
-   "elo_spread": -2.19,
+   "elo_spread": -3.02,
    "game_id": "401910185",
    "home": "SAC",
-   "p_home": 0.4218,
-   "p_home_back": 0.7042,
-   "p_home_front": 0.174,
-   "p_home_venue": 0.3344
+   "p_home": 0.3929,
+   "p_home_back": 0.7139,
+   "p_home_front": 0.1689,
+   "p_home_venue": 0.2821
   },
   {
    "away": "GS",
    "date": "2026-12-24T03:30Z",
-   "elo_spread": -2.11,
+   "elo_spread": -2.04,
    "game_id": "401910186",
    "home": "LAC",
-   "p_home": 0.4246,
-   "p_home_back": 0.2558,
-   "p_home_front": 0.3728,
-   "p_home_venue": 0.4462
+   "p_home": 0.4272,
+   "p_home_back": 0.2475,
+   "p_home_front": 0.3886,
+   "p_home_venue": 0.4485
   }
  ]
 }
